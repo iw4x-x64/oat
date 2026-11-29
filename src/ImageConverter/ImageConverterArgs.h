@@ -1,12 +1,19 @@
 #pragma once
 
-#include "Game/IGame.h"
 #include "Utils/Arguments/ArgumentParser.h"
 
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
+
+enum class IwiTargetVersion : std::uint8_t
+{
+    IWI6,
+    IWI8,
+    IWI13,
+    IWI27
+};
 
 class ImageConverterArgs
 {
@@ -15,7 +22,7 @@ public:
     bool ParseArgs(int argc, const char** argv, bool& shouldContinue);
 
     std::vector<std::string> m_files_to_convert;
-    std::optional<GameId> m_game_to_convert_to;
+    std::optional<IwiTargetVersion> m_iwi_version_to_convert_to;
 
 private:
     /**

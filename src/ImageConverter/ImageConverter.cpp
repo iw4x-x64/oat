@@ -1,6 +1,5 @@
 #include "ImageConverter.h"
 
-#include "Game/IGame.h"
 #include "Image/DdsLoader.h"
 #include "Image/DdsWriter.h"
 #include "Image/IwiLoader.h"
@@ -9,14 +8,12 @@
 #include "Image/IwiWriter6.h"
 #include "Image/IwiWriter8.h"
 #include "ImageConverterArgs.h"
-#include "ObjContainer/IPak/IPak.h"
 #include "Utils/Logging/Log.h"
 #include "Utils/StringUtils.h"
 
 #include <assert.h>
 #include <cstring>
 #include <filesystem>
-#include <format>
 #include <fstream>
 #include <iostream>
 #include <optional>
@@ -28,22 +25,12 @@ namespace
 {
     constexpr auto EXTENSION_IWI = ".iwi";
     constexpr auto EXTENSION_DDS = ".dds";
-    constexpr auto EXTENSION_IPAK = ".ipak";
-    constexpr char IWI_MAGIC[3]{'I', 'W', 'i'};
-
-    const char* DetermineExtensionForBytes(const void* bytes, const size_t byteCount)
-    {
-        if (byteCount >= sizeof(IWI_MAGIC) && !memcmp(bytes, IWI_MAGIC, sizeof(IWI_MAGIC)))
-            return ".iwi";
-
-        return "";
-    }
 
     class ImageConverter
     {
     public:
         explicit ImageConverter(const ImageConverterArgs& args)
-            : m_game_to_convert_to(args.m_game_to_convert_to)
+            : m_iwi_version_to_convert_to(args.m_iwi_version_to_convert_to)
         {
         }
 
@@ -57,8 +44,6 @@ namespace
                 ConvertIwi(filePath);
             else if (extension == EXTENSION_DDS)
                 ConvertDds(filePath);
-            else if (extension == EXTENSION_IPAK)
-                ExtractIpak(filePath);
             else
                 con::error("Unsupported extension {}", extension);
         }
@@ -132,22 +117,21 @@ namespace
             if (m_iwi_writer)
                 return true;
 
-            if (!m_game_to_convert_to && !ShowGameTui())
+            if (!m_iwi_version_to_convert_to && !ShowGameTui())
                 return false;
 
-            switch (*m_game_to_convert_to)
+            switch (*m_iwi_version_to_convert_to)
             {
-            case GameId::IW3:
+            case IwiTargetVersion::IWI6:
                 m_iwi_writer = std::make_unique<image::iwi6::IwiWriter>();
                 break;
-            case GameId::IW4:
-            case GameId::IW5:
+            case IwiTargetVersion::IWI8:
                 m_iwi_writer = std::make_unique<image::iwi8::IwiWriter>();
                 break;
-            case GameId::T5:
+            case IwiTargetVersion::IWI13:
                 m_iwi_writer = std::make_unique<image::iwi13::IwiWriter>();
                 break;
-            case GameId::T6:
+            case IwiTargetVersion::IWI27:
                 m_iwi_writer = std::make_unique<image::iwi27::IwiWriter>();
                 break;
             default:
@@ -173,19 +157,17 @@ namespace
             switch (num)
             {
             case 1:
-                m_game_to_convert_to = GameId::IW3;
+                m_iwi_version_to_convert_to = IwiTargetVersion::IWI6;
                 break;
             case 2:
-                m_game_to_convert_to = GameId::IW4;
-                break;
             case 3:
-                m_game_to_convert_to = GameId::IW5;
+                m_iwi_version_to_convert_to = IwiTargetVersion::IWI8;
                 break;
             case 4:
-                m_game_to_convert_to = GameId::T5;
+                m_iwi_version_to_convert_to = IwiTargetVersion::IWI13;
                 break;
             case 5:
-                m_game_to_convert_to = GameId::T6;
+                m_iwi_version_to_convert_to = IwiTargetVersion::IWI27;
                 break;
             default:
                 con::error("Invalid input");
@@ -195,68 +177,8 @@ namespace
             return true;
         }
 
-        bool ExtractIpak(const fs::path& ipakPath)
-        {
-            auto file = std::make_unique<std::ifstream>(ipakPath, std::ios::in | std::ios::binary);
-            if (!file->is_open())
-            {
-                con::error("Failed to open ipak {}", ipakPath.string());
-                return false;
-            }
-
-            auto ipak = IIPak::Create(ipakPath.string(), std::move(file));
-            if (!ipak->Initialize())
-            {
-                con::error("Failed to read ipak {}", ipakPath.string());
-                return false;
-            }
-
-            const auto outDir = fs::absolute(ipakPath).parent_path() / ipakPath.filename().replace_extension();
-            fs::create_directories(outDir);
-
-            for (const auto& indexEntry : ipak->GetIndexEntries())
-            {
-                const auto baseFileName = std::format("{:0>6x}_{:0>6x}", indexEntry.key.dataHash, indexEntry.key.nameHash);
-
-                auto entryStream = ipak->GetEntryStream(indexEntry.key.nameHash, indexEntry.key.dataHash);
-                if (!entryStream)
-                {
-                    con::error("Failed to open entry stream for {}", baseFileName);
-                    return false;
-                }
-
-                char buffer[0x2000];
-                entryStream->read(buffer, sizeof(buffer));
-                auto readCount = entryStream->gcount();
-
-                const auto extension = DetermineExtensionForBytes(buffer, static_cast<size_t>(readCount));
-                const auto fileNameWithExtension = std::format("{}{}", baseFileName, extension);
-                std::ofstream outFile(outDir / fileNameWithExtension, std::ios::out | std::ios::binary);
-                if (!outFile.is_open())
-                {
-                    con::error("Failed to open ipak file {}", fileNameWithExtension);
-                    return false;
-                }
-
-                while (readCount > 0)
-                {
-                    outFile.write(buffer, readCount);
-
-                    entryStream->read(buffer, sizeof(buffer));
-                    readCount = entryStream->gcount();
-                }
-
-                entryStream->close();
-                outFile.close();
-
-                con::info("Dumped {}", fileNameWithExtension);
-            }
-
-            return true;
-        }
-
         ImageConverterArgs m_args;
-        std::optional<GameId> m_game_to_convert_to;
+        std::optional<IwiTargetVersion> m_iwi_version_to_convert_to;
         DdsWriter m_dds_writer;
         std::unique_ptr<ImageWriter> m_iwi_writer;
     };

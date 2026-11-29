@@ -1,6 +1,6 @@
 #include "Image/ImageIwdPostProcessor.h"
 
-#include "Game/T6/T6.h"
+#include "Game/IW4/IW4.h"
 #include "SearchPath/MockOutputPath.h"
 #include "SearchPath/MockSearchPath.h"
 
@@ -10,7 +10,7 @@
 #include <filesystem>
 #include <memory>
 
-using namespace T6;
+using namespace IW4;
 using namespace std::string_literals;
 
 namespace
@@ -19,7 +19,7 @@ namespace
     {
     public:
         TestContext()
-            : m_zone("test", 0, GameId::T6, GamePlatform::PC),
+            : m_zone("test", 0, GameId::IW4, GamePlatform::PC),
               m_zone_definition(),
               m_zone_definition_context(m_zone_definition),
               m_zone_states(m_zone),

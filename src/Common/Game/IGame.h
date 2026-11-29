@@ -13,14 +13,8 @@
 
 enum class GameId : std::uint8_t
 {
-    IW3,
     IW4,
     IW4MS, // Microsoft x64 release
-    IW5,
-    QOS,
-    T4,
-    T5,
-    T6,
 
     COUNT
 };
@@ -50,14 +44,8 @@ enum class GamePlatform : std::uint8_t
 };
 
 static constexpr const char* GameId_Names[]{
-    "IW3",
     "IW4",
     "IW4MS",
-    "IW5",
-    "QOS",
-    "T4",
-    "T5",
-    "T6",
 };
 static_assert(std::extent_v<decltype(GameId_Names)> == static_cast<unsigned>(GameId::COUNT));
 

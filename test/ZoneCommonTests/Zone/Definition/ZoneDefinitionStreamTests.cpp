@@ -1,4 +1,4 @@
-﻿#include "Game/T6/T6.h"
+﻿#include "Game/IW4/IW4.h"
 #include "SearchPath/MockSearchPath.h"
 #include "Zone/Definition/ZoneDefinitionStream.h"
 
@@ -12,7 +12,7 @@ namespace test::zone::definition::zone_definition_stream
     {
         std::istringstream inputData(R"sampledata(
 // Call Of Duty: Black Ops II
->game,T6
+>game,IW4
 >name,common_mp
 
 techniqueset,,trivial_9z33feqw
@@ -26,20 +26,20 @@ menu,demo_ingame
         const auto result = inputStream.ReadDefinition();
         REQUIRE(result);
 
-        REQUIRE(result->m_game == GameId::T6);
+        REQUIRE(result->m_game == GameId::IW4);
         REQUIRE(result->m_name == "common_mp");
         REQUIRE(result->m_assets.size() == 3u);
 
         REQUIRE(result->m_assets[0].m_asset_name == "trivial_9z33feqw");
-        REQUIRE(result->m_assets[0].m_asset_type == T6::ASSET_TYPE_TECHNIQUE_SET);
+        REQUIRE(result->m_assets[0].m_asset_type == IW4::ASSET_TYPE_TECHNIQUE_SET);
         REQUIRE(result->m_assets[0].m_is_reference == true);
 
         REQUIRE(result->m_assets[1].m_asset_name == "gradient_top");
-        REQUIRE(result->m_assets[1].m_asset_type == T6::ASSET_TYPE_MATERIAL);
+        REQUIRE(result->m_assets[1].m_asset_type == IW4::ASSET_TYPE_MATERIAL);
         REQUIRE(result->m_assets[1].m_is_reference == false);
 
         REQUIRE(result->m_assets[2].m_asset_name == "demo_ingame");
-        REQUIRE(result->m_assets[2].m_asset_type == T6::ASSET_TYPE_MENU);
+        REQUIRE(result->m_assets[2].m_asset_type == IW4::ASSET_TYPE_MENU);
         REQUIRE(result->m_assets[2].m_is_reference == false);
     }
 
@@ -47,7 +47,7 @@ menu,demo_ingame
     {
         std::istringstream inputData(R"sampledata(
 // Call Of Duty: Black Ops II
->game,T6
+>game,IW4
 
 material,demo_material
 )sampledata");
@@ -58,7 +58,7 @@ material,demo_material
         const auto result = inputStream.ReadDefinition();
         REQUIRE(result);
 
-        REQUIRE(result->m_game == GameId::T6);
+        REQUIRE(result->m_game == GameId::IW4);
         REQUIRE(result->m_name == "test");
         REQUIRE(result->m_assets.size() == 1u);
     }
@@ -67,7 +67,7 @@ material,demo_material
     {
         std::istringstream inputData(R"sampledata(
 // Call Of Duty: Black Ops II
->game,T6
+>game,IW4
 >name,test_mod
 
 include,demo_gun
@@ -95,13 +95,13 @@ rawfile,demo_gun_script.gsc
         REQUIRE(result->m_assets.size() == 3);
 
         REQUIRE(result->m_assets[0].m_asset_name == "demo_gun_material");
-        REQUIRE(result->m_assets[0].m_asset_type == T6::ASSET_TYPE_MATERIAL);
+        REQUIRE(result->m_assets[0].m_asset_type == IW4::ASSET_TYPE_MATERIAL);
 
         REQUIRE(result->m_assets[1].m_asset_name == "asdf");
-        REQUIRE(result->m_assets[1].m_asset_type == T6::ASSET_TYPE_MATERIAL);
+        REQUIRE(result->m_assets[1].m_asset_type == IW4::ASSET_TYPE_MATERIAL);
 
         REQUIRE(result->m_assets[2].m_asset_name == "demo_gun_script.gsc");
-        REQUIRE(result->m_assets[2].m_asset_type == T6::ASSET_TYPE_RAWFILE);
+        REQUIRE(result->m_assets[2].m_asset_type == IW4::ASSET_TYPE_RAWFILE);
 
         REQUIRE(!result->m_properties.m_properties.empty());
         const auto includedProperty = result->m_properties.m_properties.find("linker.gunphysics");
@@ -119,7 +119,7 @@ rawfile,demo_gun_script.gsc
     {
         std::istringstream inputData(R"sampledata(
 // Call Of Duty: Black Ops II
->game,T6
+>game,IW4
 >name,test_mod
 
 assetlist,code_post_gfx_mp
@@ -148,29 +148,29 @@ rawfile,common_mp
         REQUIRE(result->m_assets.size() == 6);
 
         REQUIRE(result->m_assets[0].m_asset_name == "post_fx_mat");
-        REQUIRE(result->m_assets[0].m_asset_type == T6::ASSET_TYPE_MATERIAL);
+        REQUIRE(result->m_assets[0].m_asset_type == IW4::ASSET_TYPE_MATERIAL);
 
         REQUIRE(result->m_assets[1].m_asset_name == "code_post_gfx_mp");
-        REQUIRE(result->m_assets[1].m_asset_type == T6::ASSET_TYPE_RAWFILE);
+        REQUIRE(result->m_assets[1].m_asset_type == IW4::ASSET_TYPE_RAWFILE);
 
         REQUIRE(result->m_assets[2].m_asset_name == "asdf");
-        REQUIRE(result->m_assets[2].m_asset_type == T6::ASSET_TYPE_MATERIAL);
+        REQUIRE(result->m_assets[2].m_asset_type == IW4::ASSET_TYPE_MATERIAL);
 
         REQUIRE(result->m_assets[3].m_asset_name == "common_mat");
-        REQUIRE(result->m_assets[3].m_asset_type == T6::ASSET_TYPE_MATERIAL);
+        REQUIRE(result->m_assets[3].m_asset_type == IW4::ASSET_TYPE_MATERIAL);
 
         REQUIRE(result->m_assets[4].m_asset_name == "common_mp");
-        REQUIRE(result->m_assets[4].m_asset_type == T6::ASSET_TYPE_RAWFILE);
+        REQUIRE(result->m_assets[4].m_asset_type == IW4::ASSET_TYPE_RAWFILE);
 
         REQUIRE(result->m_assets[5].m_asset_name == "test_material");
-        REQUIRE(result->m_assets[5].m_asset_type == T6::ASSET_TYPE_MATERIAL);
+        REQUIRE(result->m_assets[5].m_asset_type == IW4::ASSET_TYPE_MATERIAL);
     }
 
     TEST_CASE("ZoneDefinitionInputStream: Ensure can define other build targets", "[zonedefinition]")
     {
         std::istringstream inputData(R"sampledata(
 // Call Of Duty: Black Ops II
->game,T6
+>game,IW4
 >name,test_mod
 
 build,other_mod
@@ -197,7 +197,7 @@ build,more_mods
     {
         std::istringstream inputData(R"sampledata(
 // Call Of Duty: Black Ops II
->game,T6
+>game,IW4
 >name,test_mod
 
 ignore,code_post_gfx_mp
@@ -223,7 +223,7 @@ material,test_material
     {
         std::istringstream inputData(R"sampledata(
 // Call Of Duty: Black Ops II
->game,T6
+>game,IW4
 >name,test_mod
 >gdt,crazy_gdt
 >gdt,even_crazier_gdt
@@ -248,7 +248,7 @@ material,test_material
     {
         std::istringstream inputData(R"sampledata(
 // Call Of Duty: Black Ops II
->game,T6
+>game,IW4
 >name,test_mod
 >foo,bar
 
@@ -286,7 +286,7 @@ material,test_material
     {
         std::istringstream inputData(R"sampledata(
 // Call Of Duty: Black Ops II
->game,T6
+>game,IW4
 >name,test_mod
 
 >iwd,funnyIwd
@@ -316,7 +316,7 @@ material,lastMaterial
     {
         std::istringstream inputData(R"sampledata(
 // Call Of Duty: Black Ops II
->game,T6
+>game,IW4
 >name,test_mod
 
 >iwd,funnyIwd
@@ -354,7 +354,7 @@ material,lastMaterial
     {
         std::istringstream inputData(R"sampledata(
 // Call Of Duty: Black Ops II
->game,T6
+>game,IW4
 >name,test_mod
 
 >ipak,funnyIPak
@@ -384,7 +384,7 @@ material,lastMaterial
     {
         std::istringstream inputData(R"sampledata(
 // Call Of Duty: Black Ops II
->game,T6
+>game,IW4
 >name,test_mod
 
 >ipak,funnyIPak
@@ -422,7 +422,7 @@ material,lastMaterial
     {
         std::istringstream inputData(R"sampledata(
 // Call Of Duty: Black Ops II
->game,T6
+>game,IW4
 >name,test_mod
 
 >iwd,funnyIwd

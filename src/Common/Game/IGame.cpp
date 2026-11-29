@@ -1,13 +1,7 @@
 #include "IGame.h"
 
-#include "IW3/GameIW3.h"
 #include "IW4/GameIW4.h"
 #include "IW4MS/GameIW4MS.h"
-#include "IW5/GameIW5.h"
-#include "QOS/GameQOS.h"
-#include "T4/GameT4.h"
-#include "T5/GameT5.h"
-#include "T6/GameT6.h"
 #include "Utils/StringUtils.h"
 
 #include <cassert>
@@ -15,14 +9,8 @@
 IGame* IGame::GetGameById(GameId gameId)
 {
     static IGame* games[]{
-        new IW3::Game(),
         new IW4::Game(),
         new IW4MS::Game(),
-        new IW5::Game(),
-        new QOS::Game(),
-        new T4::Game(),
-        new T5::Game(),
-        new T6::Game(),
     };
     static_assert(std::extent_v<decltype(games)> == static_cast<unsigned>(GameId::COUNT));
 

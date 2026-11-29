@@ -1,7 +1,7 @@
 #include "Iwd/IwdCreator.h"
 
 #include "Asset/AssetCreatorCollection.h"
-#include "Game/T6/T6.h"
+#include "Game/IW4/IW4.h"
 #include "SearchPath/MockOutputPath.h"
 #include "SearchPath/MockSearchPath.h"
 #include "Utils/FileToZlibWrapper.h"
@@ -14,7 +14,7 @@
 #include <memory>
 #include <unzip.h>
 
-using namespace T6;
+using namespace IW4;
 using namespace std::string_literals;
 
 namespace
@@ -23,7 +23,7 @@ namespace
     {
     public:
         TestContext()
-            : m_zone("test", 0, GameId::T6, GamePlatform::PC),
+            : m_zone("test", 0, GameId::IW4, GamePlatform::PC),
               m_zone_states(m_zone),
               m_out_dir()
         {

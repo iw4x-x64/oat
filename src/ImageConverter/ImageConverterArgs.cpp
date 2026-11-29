@@ -86,7 +86,7 @@ const CommandLineOption* const COMMAND_LINE_OPTIONS[]{
 };
 
 ImageConverterArgs::ImageConverterArgs()
-    : m_game_to_convert_to(std::nullopt),
+    : m_iwi_version_to_convert_to(std::nullopt),
       m_argument_parser(COMMAND_LINE_OPTIONS, std::extent_v<decltype(COMMAND_LINE_OPTIONS)>)
 {
 }
@@ -154,15 +154,15 @@ bool ImageConverterArgs::ParseArgs(const int argc, const char** argv, bool& shou
     con::set_use_color(!m_argument_parser.IsOptionSpecified(OPTION_NO_COLOR));
 
     if (m_argument_parser.IsOptionSpecified(OPTION_GAME_IW3))
-        m_game_to_convert_to = GameId::IW3;
+        m_iwi_version_to_convert_to = IwiTargetVersion::IWI6;
     else if (m_argument_parser.IsOptionSpecified(OPTION_GAME_IW4))
-        m_game_to_convert_to = GameId::IW4;
+        m_iwi_version_to_convert_to = IwiTargetVersion::IWI8;
     else if (m_argument_parser.IsOptionSpecified(OPTION_GAME_IW5))
-        m_game_to_convert_to = GameId::IW5;
+        m_iwi_version_to_convert_to = IwiTargetVersion::IWI8;
     else if (m_argument_parser.IsOptionSpecified(OPTION_GAME_T5))
-        m_game_to_convert_to = GameId::T5;
+        m_iwi_version_to_convert_to = IwiTargetVersion::IWI13;
     else if (m_argument_parser.IsOptionSpecified(OPTION_GAME_T6))
-        m_game_to_convert_to = GameId::T6;
+        m_iwi_version_to_convert_to = IwiTargetVersion::IWI27;
 
     return true;
 }
