@@ -79,7 +79,7 @@ namespace
             const MenuMatcherFactory create(this);
 
             AddMatchers({
-                create.Keyword("itemDef"),
+                create.KeywordIgnoreCase("itemDef"),
                 create.Char('{'),
             });
         }

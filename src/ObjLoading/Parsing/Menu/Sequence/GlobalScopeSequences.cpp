@@ -34,7 +34,7 @@ namespace
             const MenuMatcherFactory create(this);
 
             AddMatchers({
-                create.Keyword("functionDef"),
+                create.KeywordIgnoreCase("functionDef"),
                 create.Char('{'),
             });
         }
@@ -56,7 +56,7 @@ namespace
             const MenuMatcherFactory create(this);
 
             AddMatchers({
-                create.Keyword("menuDef"),
+                create.KeywordIgnoreCase("menuDef"),
                 create.Char('{'),
             });
         }
@@ -80,7 +80,7 @@ namespace
             const MenuMatcherFactory create(this);
 
             AddMatchers({
-                create.Keyword("loadMenu"),
+                create.KeywordIgnoreCase("loadMenu"),
                 create.Char('{'),
                 create.StringChain().Capture(CAPTURE_MENU_NAME),
                 create.Char('}'),
