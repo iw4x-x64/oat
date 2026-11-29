@@ -254,6 +254,11 @@ namespace
             }
             m_registration.AddDependency(imageAsset);
 
+#ifdef FEATURE_IW4
+            if (auto* image = imageAsset->Asset(); image->semantic == TS_2D)
+                image->semantic = static_cast<unsigned char>(jTexture.semantic);
+#endif
+
 #ifdef HAS_WATER
             if (jTexture.water)
             {

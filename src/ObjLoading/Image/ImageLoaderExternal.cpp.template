@@ -98,6 +98,10 @@ namespace
             image->streamedPartCount = 1;
 #endif
 
+#ifdef FEATURE_IW4
+            SetupHeader(*image, *texture, loadingResult.m_meta);
+#endif
+
 #ifdef FEATURE_IW4MS
             // IW4MS keeps the pixels in the zone. Retail x64 fastfiles embed every
             // image they carry, and a delay-load image, which on x86 is streamed
@@ -105,7 +109,7 @@ namespace
             // drawing one faults on the missing base map. So the iwi read above is
             // written into the load definition, the way the retail zones hold it.
             //
-            EmbedPixels(*image, *texture, loadingResult.m_meta);
+            EmbedPixels(*image, *texture);
 #else
             image->texture.loadDef = m_memory.Alloc<GfxImageLoadDef>();
 #endif
@@ -113,11 +117,9 @@ namespace
             return AssetCreationResult::Success(context.AddAsset<AssetImage>(assetName, image));
         }
 
-#ifdef FEATURE_IW4MS
-        void EmbedPixels(GfxImage& image, const Texture& texture, const CommonIwiMetaData& meta) const
+#ifdef FEATURE_IW4
+        static void SetupHeader(GfxImage& image, const Texture& texture, const CommonIwiMetaData& meta)
         {
-            image.delayLoadPixels = false;
-
             image.category = IMG_CATEGORY_LOAD_FROM_FILE;
             image.semantic = TS_2D;
             image.picmip.platform[0] = 0;
@@ -142,6 +144,13 @@ namespace
                 image.mapType = MAPTYPE_NONE;
                 break;
             }
+        }
+#endif
+
+#ifdef FEATURE_IW4MS
+        void EmbedPixels(GfxImage& image, const Texture& texture) const
+        {
+            image.delayLoadPixels = false;
 
             const auto mipCount = texture.HasMipMaps() ? texture.GetMipMapCount() : 1;
             const auto faceCount = texture.GetFaceCount();
