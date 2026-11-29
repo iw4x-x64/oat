@@ -7,20 +7,16 @@
 #include "Game/IW4MS/IW4MS.h"
 #include "Game/IW4MS/ZoneConstantsIW4MS.h"
 #include "Loading/Processor/ProcessorAuthedBlocks.h"
-#include "Loading/Processor/ProcessorCaptureData.h"
 #include "Loading/Processor/ProcessorInflate.h"
 #include "Loading/Steps/StepAddProcessor.h"
 #include "Loading/Steps/StepAllocXBlocks.h"
 #include "Loading/Steps/StepLoadHash.h"
-#include "Loading/Steps/StepLoadSignature.h"
 #include "Loading/Steps/StepLoadZoneContent.h"
 #include "Loading/Steps/StepLoadZoneSizes.h"
 #include "Loading/Steps/StepRemoveProcessor.h"
 #include "Loading/Steps/StepSkipBytes.h"
 #include "Loading/Steps/StepVerifyFileName.h"
-#include "Loading/Steps/StepVerifyHash.h"
 #include "Loading/Steps/StepVerifyMagic.h"
-#include "Loading/Steps/StepVerifySignature.h"
 #include "Utils/ClassUtils.h"
 #include "Utils/Endianness.h"
 #include "Utils/Logging/Log.h"
@@ -68,42 +64,15 @@ namespace
 #undef XBLOCK_DEF
     }
 
-    std::unique_ptr<cryptography::IPublicKeyAlgorithm> SetupRsa()
-    {
-        auto rsa = cryptography::CreateRsa(cryptography::HashingAlgorithm::RSA_HASH_SHA256, cryptography::RsaPaddingMode::RSA_PADDING_PSS);
-
-        if (!rsa->SetKey(ZoneConstants::RSA_PUBLIC_KEY_INFINITY_WARD_PC, sizeof(ZoneConstants::RSA_PUBLIC_KEY_INFINITY_WARD_PC)))
-        {
-            con::error("Invalid public key for signature checking");
-            return nullptr;
-        }
-
-        return rsa;
-    }
-
     void AddAuthHeaderSteps(const HeaderInfo& headerInfo, ZoneLoader& zoneLoader, const std::string& fileName)
     {
         if (!headerInfo.m_is_signed)
             return;
 
-        auto rsa = SetupRsa();
-
         zoneLoader.AddLoadingStep(step::CreateStepVerifyMagic(ZoneConstants::MAGIC_AUTH_HEADER));
         zoneLoader.AddLoadingStep(step::CreateStepSkipBytes(4)); // Skip reserved
 
-        auto subHeaderHash = step::CreateStepLoadHash(sizeof(DB_AuthHash::bytes), 1);
-        auto* subHeaderHashPtr = subHeaderHash.get();
-        zoneLoader.AddLoadingStep(std::move(subHeaderHash));
-
-        auto subHeaderHashSignature = step::CreateStepLoadSignature(sizeof(DB_AuthSignature::bytes));
-        auto* subHeaderHashSignaturePtr = subHeaderHashSignature.get();
-        zoneLoader.AddLoadingStep(std::move(subHeaderHashSignature));
-
-        zoneLoader.AddLoadingStep(step::CreateStepVerifySignature(std::move(rsa), subHeaderHashSignaturePtr, subHeaderHashPtr));
-
-        auto subHeaderCapture = processor::CreateProcessorCaptureData(sizeof(DB_AuthSubHeader));
-        auto* subHeaderCapturePtr = subHeaderCapture.get();
-        zoneLoader.AddLoadingStep(step::CreateStepAddProcessor(std::move(subHeaderCapture)));
+        zoneLoader.AddLoadingStep(step::CreateStepSkipBytes(sizeof(DB_AuthHash::bytes) + sizeof(DB_AuthSignature::bytes)));
 
         zoneLoader.AddLoadingStep(step::CreateStepVerifyFileName(fileName, sizeof(DB_AuthSubHeader::fastfileName)));
         zoneLoader.AddLoadingStep(step::CreateStepSkipBytes(4)); // Skip reserved
@@ -113,9 +82,6 @@ namespace
         auto* masterBlockHashesPtr = masterBlockHashes.get();
         zoneLoader.AddLoadingStep(std::move(masterBlockHashes));
 
-        zoneLoader.AddLoadingStep(step::CreateStepVerifyHash(cryptography::CreateSha256(), 0, subHeaderHashPtr, subHeaderCapturePtr));
-        zoneLoader.AddLoadingStep(step::CreateStepRemoveProcessor(subHeaderCapturePtr));
-
         // Skip the rest of the first chunk
         zoneLoader.AddLoadingStep(step::CreateStepSkipBytes(ZoneConstants::AUTHED_CHUNK_SIZE - sizeof(DB_AuthHeader)));
 
@@ -124,7 +90,9 @@ namespace
                                                    ZoneConstants::AUTHED_CHUNK_SIZE,
                                                    static_cast<unsigned>(std::extent_v<decltype(DB_AuthSubHeader::masterBlockHashes)>),
                                                    cryptography::CreateSha256(),
-                                                   masterBlockHashesPtr)));
+                                                   masterBlockHashesPtr,
+                                                   nullptr,
+                                                   false)));
     }
 } // namespace
 

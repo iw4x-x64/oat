@@ -6,7 +6,6 @@
 #include "Game/IW4/IW4.h"
 #include "Game/IW4/ZoneConstantsIW4.h"
 #include "Loading/Processor/ProcessorAuthedBlocks.h"
-#include "Loading/Processor/ProcessorCaptureData.h"
 #include "Loading/Processor/ProcessorIW4xDecryption.h"
 #include "Loading/Processor/ProcessorInflate.h"
 #include "Loading/Processor/ProcessorStreamCipher.h"
@@ -14,7 +13,6 @@
 #include "Loading/Steps/StepAllocXBlocks.h"
 #include "Loading/Steps/StepDumpData.h"
 #include "Loading/Steps/StepLoadHash.h"
-#include "Loading/Steps/StepLoadSignature.h"
 #include "Loading/Steps/StepLoadStreamCipherKey.h"
 #include "Loading/Steps/StepLoadZoneContent.h"
 #include "Loading/Steps/StepLoadZoneSizes.h"
@@ -22,9 +20,7 @@
 #include "Loading/Steps/StepSkipBytes.h"
 #include "Loading/Steps/StepSkipZoneImageHeaders.h"
 #include "Loading/Steps/StepVerifyFileName.h"
-#include "Loading/Steps/StepVerifyHash.h"
 #include "Loading/Steps/StepVerifyMagic.h"
-#include "Loading/Steps/StepVerifySignature.h"
 #include "Utils/ClassUtils.h"
 #include "Utils/Endianness.h"
 #include "Utils/Logging/Log.h"
@@ -184,70 +180,10 @@ namespace
 #undef XBLOCK_DEF
     }
 
-    std::unique_ptr<cryptography::IPublicKeyAlgorithm> SetupRsa(const bool isOfficial, const GamePlatform platform)
-    {
-        if (isOfficial)
-        {
-            auto rsa = cryptography::CreateRsa(cryptography::HashingAlgorithm::RSA_HASH_SHA256, cryptography::RsaPaddingMode::RSA_PADDING_PSS);
-
-            bool keySetSuccessful;
-            if (platform == GamePlatform::PC)
-            {
-                keySetSuccessful = rsa->SetKey(ZoneConstants::RSA_PUBLIC_KEY_INFINITY_WARD_PC, sizeof(ZoneConstants::RSA_PUBLIC_KEY_INFINITY_WARD_PC));
-            }
-            else if (platform == GamePlatform::XBOX)
-            {
-                keySetSuccessful = rsa->SetKey(ZoneConstants::RSA_PUBLIC_KEY_INFINITY_WARD_XENON, sizeof(ZoneConstants::RSA_PUBLIC_KEY_INFINITY_WARD_XENON));
-            }
-            else
-            {
-                con::error("No public key for platform");
-                return nullptr;
-            }
-
-            if (!keySetSuccessful)
-            {
-                con::error("Invalid public key for signature checking");
-                return nullptr;
-            }
-
-            return rsa;
-        }
-        else
-        {
-            assert(false);
-
-            // TODO: Load custom RSA key here
-            return nullptr;
-        }
-    }
-
-    std::unique_ptr<cryptography::IPublicKeyAlgorithm> SetupRsaAlpha(const int zoneVersion)
-    {
-        auto rsa = cryptography::CreateRsa(cryptography::HashingAlgorithm::RSA_HASH_SHA256,
-                                           zoneVersion >= ZoneConstants::ZONE_VERSION_ALPHA_PKCS1 ? cryptography::RsaPaddingMode::RSA_PADDING_PKS1
-                                                                                                  : cryptography::RsaPaddingMode::RSA_PADDING_PSS);
-
-        if (!rsa->SetKey(ZoneConstants::RSA_PUBLIC_KEY_ALPHA, sizeof(ZoneConstants::RSA_PUBLIC_KEY_ALPHA)))
-        {
-            con::error("Invalid public key for signature checking");
-            return nullptr;
-        }
-
-        return rsa;
-    }
-
     void AddAuthHeaderSteps(const ZoneLoaderInspectionResultIW4& inspectResult, ZoneLoader& zoneLoader, const std::string& fileName)
     {
         // Unsigned zones do not have an auth header
         if (!inspectResult.m_generic_result.m_is_signed)
-            return;
-
-        // If file is signed setup a RSA instance.
-        auto rsa = inspectResult.m_zone_version >= ZoneConstants::ZONE_VERSION_ALPHA3
-                       ? SetupRsaAlpha(inspectResult.m_zone_version)
-                       : SetupRsa(inspectResult.m_generic_result.m_is_official, inspectResult.m_generic_result.m_platform);
-        if (!rsa)
             return;
 
         IStreamCipherProvider* cipherProvider = nullptr;
@@ -276,19 +212,7 @@ namespace
         zoneLoader.AddLoadingStep(step::CreateStepVerifyMagic(ZoneConstants::MAGIC_AUTH_HEADER));
         zoneLoader.AddLoadingStep(step::CreateStepSkipBytes(4)); // Skip reserved
 
-        auto subHeaderHash = step::CreateStepLoadHash(sizeof(DB_AuthHash::bytes), 1);
-        auto* subHeaderHashPtr = subHeaderHash.get();
-        zoneLoader.AddLoadingStep(std::move(subHeaderHash));
-
-        auto subHeaderHashSignature = step::CreateStepLoadSignature(sizeof(DB_AuthSignature::bytes));
-        auto* subHeaderHashSignaturePtr = subHeaderHashSignature.get();
-        zoneLoader.AddLoadingStep(std::move(subHeaderHashSignature));
-
-        zoneLoader.AddLoadingStep(step::CreateStepVerifySignature(std::move(rsa), subHeaderHashSignaturePtr, subHeaderHashPtr));
-
-        auto subHeaderCapture = processor::CreateProcessorCaptureData(sizeof(DB_AuthSubHeader));
-        auto* subHeaderCapturePtr = subHeaderCapture.get();
-        zoneLoader.AddLoadingStep(step::CreateStepAddProcessor(std::move(subHeaderCapture)));
+        zoneLoader.AddLoadingStep(step::CreateStepSkipBytes(sizeof(DB_AuthHash::bytes) + sizeof(DB_AuthSignature::bytes)));
 
         zoneLoader.AddLoadingStep(step::CreateStepVerifyFileName(fileName, sizeof(DB_AuthSubHeader::fastfileName)));
         zoneLoader.AddLoadingStep(step::CreateStepSkipBytes(4)); // Skip reserved
@@ -297,9 +221,6 @@ namespace
             step::CreateStepLoadHash(sizeof(DB_AuthHash::bytes), static_cast<unsigned>(std::extent_v<decltype(DB_AuthSubHeader::masterBlockHashes)>));
         auto* masterBlockHashesPtr = masterBlockHashes.get();
         zoneLoader.AddLoadingStep(std::move(masterBlockHashes));
-
-        zoneLoader.AddLoadingStep(step::CreateStepVerifyHash(cryptography::CreateSha256(), 0, subHeaderHashPtr, subHeaderCapturePtr));
-        zoneLoader.AddLoadingStep(step::CreateStepRemoveProcessor(subHeaderCapturePtr));
 
         // Skip the rest of the first chunk
         zoneLoader.AddLoadingStep(step::CreateStepSkipBytes(ZoneConstants::AUTHED_CHUNK_SIZE - sizeof(DB_AuthHeader)));
@@ -313,7 +234,8 @@ namespace
                                                    static_cast<unsigned>(std::extent_v<decltype(DB_AuthSubHeader::masterBlockHashes)>),
                                                    cryptography::CreateSha256(),
                                                    masterBlockHashesPtr,
-                                                   cipherProvider)));
+                                                   cipherProvider,
+                                                   false)));
     }
 } // namespace
 

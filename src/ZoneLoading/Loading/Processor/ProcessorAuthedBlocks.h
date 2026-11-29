@@ -14,5 +14,6 @@ namespace processor
                                                                  unsigned maxMasterBlockCount,
                                                                  std::unique_ptr<cryptography::IHashFunction> hashFunction,
                                                                  IHashProvider* masterBlockHashProvider,
-                                                                 IStreamCipherProvider* chunkCipherProvider = nullptr);
+                                                                 IStreamCipherProvider* chunkCipherProvider = nullptr,
+                                                                 bool verifyMasterBlockHashes = true);
 } // namespace processor

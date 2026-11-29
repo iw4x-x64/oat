@@ -18,13 +18,15 @@ public:
                           const unsigned maxMasterBlockCount,
                           std::unique_ptr<cryptography::IHashFunction> hashFunction,
                           IHashProvider* masterBlockHashProvider,
-                          IStreamCipherProvider* chunkCipherProvider)
+                          IStreamCipherProvider* chunkCipherProvider,
+                          const bool verifyMasterBlockHashes)
         : m_authed_chunk_count(authedChunkCount),
           m_chunk_size(chunkSize),
           m_max_master_block_count(maxMasterBlockCount),
           m_hash_function(std::move(hashFunction)),
           m_master_block_hash_provider(masterBlockHashProvider),
           m_chunk_cipher_provider(chunkCipherProvider),
+          m_verify_master_block_hashes(verifyMasterBlockHashes),
           m_chunk_hashes_buffer(std::make_unique<uint8_t[]>(m_authed_chunk_count * m_hash_function->GetHashSize())),
           m_current_chunk_hash_buffer(std::make_unique<uint8_t[]>(m_hash_function->GetHashSize())),
           m_chunk_buffer(std::make_unique<uint8_t[]>(m_chunk_size)),
@@ -97,8 +99,9 @@ private:
                 if (m_current_chunk_size < m_authed_chunk_count * m_hash_function->GetHashSize())
                     throw UnexpectedEndOfFileException();
 
-                if (masterBlockHashSize != m_hash_function->GetHashSize()
-                    || std::memcmp(m_current_chunk_hash_buffer.get(), masterBlockHash, m_hash_function->GetHashSize()) != 0)
+                if (m_verify_master_block_hashes
+                    && (masterBlockHashSize != m_hash_function->GetHashSize()
+                        || std::memcmp(m_current_chunk_hash_buffer.get(), masterBlockHash, m_hash_function->GetHashSize()) != 0))
                 {
                     throw InvalidHashException();
                 }
@@ -153,6 +156,7 @@ private:
     const std::unique_ptr<cryptography::IHashFunction> m_hash_function;
     IHashProvider* const m_master_block_hash_provider;
     IStreamCipherProvider* const m_chunk_cipher_provider;
+    const bool m_verify_master_block_hashes;
     const std::unique_ptr<uint8_t[]> m_chunk_hashes_buffer;
     const std::unique_ptr<uint8_t[]> m_current_chunk_hash_buffer;
 
@@ -171,9 +175,10 @@ namespace processor
                                                                  unsigned maxMasterBlockCount,
                                                                  std::unique_ptr<cryptography::IHashFunction> hashFunction,
                                                                  IHashProvider* masterBlockHashProvider,
-                                                                 IStreamCipherProvider* chunkCipherProvider)
+                                                                 IStreamCipherProvider* chunkCipherProvider,
+                                                                 const bool verifyMasterBlockHashes)
     {
         return std::make_unique<ProcessorAuthedBlocks>(
-            authedChunkCount, chunkSize, maxMasterBlockCount, std::move(hashFunction), masterBlockHashProvider, chunkCipherProvider);
+            authedChunkCount, chunkSize, maxMasterBlockCount, std::move(hashFunction), masterBlockHashProvider, chunkCipherProvider, verifyMasterBlockHashes);
     }
 } // namespace processor
