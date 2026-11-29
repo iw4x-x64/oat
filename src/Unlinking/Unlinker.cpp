@@ -1,5 +1,6 @@
 #include "Unlinker.h"
 
+#include "ExternalModelSurfs.h"
 #include "ZoneRetargeter.h"
 #include "ZoneWriting.h"
 
@@ -363,8 +364,11 @@ namespace
             m_loaded_zones.clear();
         }
 
-        bool ConvertZone(const Zone& zone, const GameId targetGame) const
+        bool ConvertZone(const Zone& zone, const GameId targetGame, ISearchPath& searchPath) const
         {
+            if (!external_model_surfs::Load(zone, searchPath))
+                return false;
+
             auto retargeted = retarget::Retarget(zone, targetGame);
             if (!retargeted)
                 return false;
@@ -421,7 +425,12 @@ namespace
 
                 if (m_args.m_convert_to_game)
                 {
-                    if (!ConvertZone(*zone, *m_args.m_convert_to_game))
+                    auto convertSearchPaths = GetSearchPathsForZone(absoluteZoneDirectory, zone->m_game_id);
+                    for (const auto& searchPath : convertSearchPaths)
+                        paths.RefSearchPath(searchPath);
+
+                    const ReferencedSearchPaths referencedConvertSearchPaths(paths, std::move(convertSearchPaths));
+                    if (!ConvertZone(*zone, *m_args.m_convert_to_game, paths.GetSearchPath()))
                         return false;
 
                     con::info("Unloaded zone \"{}\"", zone->m_name);
