@@ -14,7 +14,7 @@ bool WavReader::ReadChunkHeader(WavChunkHeader& chunkHeader) const
     return static_cast<bool>(m_stream);
 }
 
-bool WavReader::ReadPcmHeader(WavMetaData& metaData, size_t& dataLength) const
+bool WavReader::ReadHeader(WavFileInfo& info, size_t& dataLength) const
 {
     WavChunkHeader riffHeader{};
     if (!ReadChunkHeader(riffHeader) || riffHeader.chunkID != WAV_CHUNK_ID_RIFF)
@@ -36,15 +36,26 @@ bool WavReader::ReadPcmHeader(WavMetaData& metaData, size_t& dataLength) const
 
             WavFormatChunkPcm formatChunk{};
             m_stream.read(reinterpret_cast<char*>(&formatChunk), sizeof(formatChunk));
-            if (!m_stream || formatChunk.wFormatTag != WavFormat::PCM)
+            if (!m_stream || (formatChunk.wFormatTag != WavFormat::PCM && formatChunk.wFormatTag != WavFormat::IMA_ADPCM))
                 return false;
 
-            metaData.channelCount = formatChunk.nChannels;
-            metaData.samplesPerSec = formatChunk.nSamplesPerSec;
-            metaData.bitsPerSample = formatChunk.wBitsPerSample;
+            info.format = formatChunk.wFormatTag;
+            info.channelCount = formatChunk.nChannels;
+            info.samplesPerSec = formatChunk.nSamplesPerSec;
+            info.bitsPerSample = formatChunk.wBitsPerSample;
+            info.blockAlign = formatChunk.nBlockAlign;
+            info.sampleCount = 0u;
             foundFormat = true;
 
-            m_stream.seekg(chunkHeader.chunkSize - sizeof(formatChunk), std::ios::cur);
+            m_stream.seekg(chunkHeader.chunkSize - sizeof(formatChunk) + (chunkHeader.chunkSize & 1u), std::ios::cur);
+        }
+        else if (chunkHeader.chunkID == WAV_CHUNK_ID_FACT && chunkHeader.chunkSize >= sizeof(uint32_t))
+        {
+            uint32_t sampleCount = 0u;
+            m_stream.read(reinterpret_cast<char*>(&sampleCount), sizeof(sampleCount));
+            info.sampleCount = sampleCount;
+
+            m_stream.seekg(chunkHeader.chunkSize - sizeof(sampleCount) + (chunkHeader.chunkSize & 1u), std::ios::cur);
         }
         else if (chunkHeader.chunkID == WAV_CHUNK_ID_DATA)
         {

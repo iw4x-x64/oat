@@ -40,15 +40,23 @@ namespace
             if (!file.IsOpen())
                 return AssetCreationResult::NoAction();
 
-            WavMetaData metaData{};
+            WavFileInfo info{};
             size_t dataLength = 0u;
 
             const WavReader reader(*file.m_stream);
-            if (!reader.ReadPcmHeader(metaData, dataLength))
+            if (!reader.ReadHeader(info, dataLength))
+            {
+                con::error("Loaded sound \"{}\" is not a pcm or ima adpcm wav", assetName);
+                return AssetCreationResult::Failure();
+            }
+
+#ifdef FEATURE_IW4MS
+            if (info.format != WavFormat::PCM)
             {
                 con::error("Loaded sound \"{}\" is not a pcm wav", assetName);
                 return AssetCreationResult::Failure();
             }
+#endif
 
             auto* loadedSound = m_memory.Alloc<LoadedSound>();
             loadedSound->name = m_memory.DupShared(assetName);
@@ -60,28 +68,31 @@ namespace
                 return AssetCreationResult::Failure();
             }
 
-            const auto blockAlign = static_cast<uint16_t>(metaData.channelCount * metaData.bitsPerSample / 8u);
+            const auto blockAlign = static_cast<uint16_t>(info.blockAlign);
 
             auto& sound = loadedSound->sound;
 #ifdef FEATURE_IW4MS
             sound.wFormatTag = static_cast<uint16_t>(WavFormat::PCM);
-            sound.nChannels = static_cast<uint16_t>(metaData.channelCount);
-            sound.nSamplesPerSec = metaData.samplesPerSec;
-            sound.nAvgBytesPerSec = metaData.samplesPerSec * blockAlign;
+            sound.nChannels = static_cast<uint16_t>(info.channelCount);
+            sound.nSamplesPerSec = info.samplesPerSec;
+            sound.nAvgBytesPerSec = info.samplesPerSec * blockAlign;
             sound.nBlockAlign = blockAlign;
-            sound.wBitsPerSample = static_cast<uint16_t>(metaData.bitsPerSample);
+            sound.wBitsPerSample = static_cast<uint16_t>(info.bitsPerSample);
 
             sound.cbSize = 0u;
 
             sound.data_len = static_cast<unsigned>(dataLength);
 #else
-            sound.info.format = static_cast<int>(WavFormat::PCM);
+            sound.info.format = static_cast<int>(info.format);
             sound.info.data_ptr = nullptr;
             sound.info.data_len = static_cast<unsigned>(dataLength);
-            sound.info.rate = metaData.samplesPerSec;
-            sound.info.bits = static_cast<int>(metaData.bitsPerSample);
-            sound.info.channels = static_cast<int>(metaData.channelCount);
-            sound.info.samples = blockAlign > 0u ? static_cast<unsigned>(dataLength) / blockAlign : 0u;
+            sound.info.rate = info.samplesPerSec;
+            sound.info.bits = static_cast<int>(info.bitsPerSample);
+            sound.info.channels = static_cast<int>(info.channelCount);
+            if (info.format == WavFormat::IMA_ADPCM)
+                sound.info.samples = info.sampleCount;
+            else
+                sound.info.samples = blockAlign > 0u ? static_cast<unsigned>(dataLength) / blockAlign : 0u;
             sound.info.block_size = blockAlign;
             sound.info.initial_ptr = nullptr;
 #endif

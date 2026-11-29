@@ -62,6 +62,16 @@ struct WavImaAdpcmMetaData
     unsigned sampleCount;
 };
 
+struct WavFileInfo
+{
+    WavFormat format;
+    unsigned channelCount;
+    unsigned samplesPerSec;
+    unsigned bitsPerSample;
+    unsigned blockAlign;
+    unsigned sampleCount;
+};
+
 struct WavHeader
 {
     unsigned int chunkIdRiff;

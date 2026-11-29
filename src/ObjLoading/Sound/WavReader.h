@@ -10,7 +10,7 @@ class WavReader
 public:
     explicit WavReader(std::istream& stream);
 
-    [[nodiscard]] bool ReadPcmHeader(WavMetaData& metaData, size_t& dataLength) const;
+    [[nodiscard]] bool ReadHeader(WavFileInfo& info, size_t& dataLength) const;
 
     [[nodiscard]] bool ReadData(void* buffer, size_t dataLength) const;
 
