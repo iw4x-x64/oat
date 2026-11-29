@@ -127,6 +127,7 @@ std::unique_ptr<ParsingResult> MenuFileReader::ReadMenuFile()
     lexerConfig.m_emit_new_line_tokens = false;
     lexerConfig.m_read_strings = true;
     lexerConfig.m_string_escape_sequences = true;
+    lexerConfig.m_concatenate_adjacent_strings = true;
     lexerConfig.m_read_integer_numbers = true;
     lexerConfig.m_read_floating_point_numbers = true;
     MenuExpressionMatchers().ApplyTokensToLexerConfig(lexerConfig);

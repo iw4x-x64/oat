@@ -127,7 +127,17 @@ SimpleParserValue SimpleLexer::GetNextToken()
     }
 
     if (m_config.m_read_strings && c == '\"')
-        return SimpleParserValue::String(pos, new std::string(m_config.m_string_escape_sequences ? ReadStringWithEscapeSequences() : ReadString()));
+    {
+        auto value = m_config.m_string_escape_sequences ? ReadStringWithEscapeSequences() : ReadString();
+
+        while (m_config.m_concatenate_adjacent_strings && NextCharInLineIs('\"'))
+        {
+            NextChar();
+            value += m_config.m_string_escape_sequences ? ReadStringWithEscapeSequences() : ReadString();
+        }
+
+        return SimpleParserValue::String(pos, new std::string(std::move(value)));
+    }
 
     if (m_config.m_read_integer_numbers
         && (isdigit(c) || (c == '+' || c == '-' || (m_config.m_read_floating_point_numbers && c == '.')) && isdigit(PeekChar())))
