@@ -7,13 +7,16 @@
 #include "MenuMatcherFactory.h"
 #include "Parsing/Menu/Domain/Expression/CommonExpressionBaseFunctionCall.h"
 #include "Parsing/Menu/Domain/Expression/CommonExpressionCustomFunctionCall.h"
+#include "Parsing/Simple/Expression/SimpleExpressionValue.h"
 
 using namespace menu;
 
 static constexpr int TAG_EXPRESSION_FUNCTION_CALL = SimpleExpressionMatchers::TAG_OFFSET_EXPRESSION_EXT + 1;
 static constexpr int TAG_EXPRESSION_FUNCTION_CALL_END = SimpleExpressionMatchers::TAG_OFFSET_EXPRESSION_EXT + 2;
+static constexpr int TAG_EXPRESSION_NAME = SimpleExpressionMatchers::TAG_OFFSET_EXPRESSION_EXT + 3;
 
 static constexpr int CAPTURE_FUNCTION_NAME = SimpleExpressionMatchers::CAPTURE_OFFSET_EXPRESSION_EXT + 1;
+static constexpr int CAPTURE_NAME = SimpleExpressionMatchers::CAPTURE_OFFSET_EXPRESSION_EXT + 2;
 
 MenuExpressionMatchers::MenuExpressionMatchers(const MenuFileParserState* state)
     : SimpleExpressionMatchers(true, true, true, true, true),
@@ -45,6 +48,7 @@ std::unique_ptr<SimpleExpressionMatchers::matcher_t> MenuExpressionMatchers::Par
                 create.Char(')').Tag(TAG_EXPRESSION_FUNCTION_CALL_END),
             })
             .Tag(TAG_EXPRESSION_FUNCTION_CALL),
+        create.Identifier().Capture(CAPTURE_NAME).Tag(TAG_EXPRESSION_NAME),
     });
 }
 
@@ -94,6 +98,9 @@ std::unique_ptr<ISimpleExpression> MenuExpressionMatchers::ProcessOperandExtensi
     assert(m_state);
     if (m_state == nullptr)
         throw ParsingException(TokenPos(), "No state when processing menu operand extension!!");
+
+    if (result.PeekAndRemoveIfTag(TAG_EXPRESSION_NAME) == TAG_EXPRESSION_NAME)
+        return std::make_unique<SimpleExpressionValue>(result.NextCapture(CAPTURE_NAME).IdentifierValue());
 
     if (result.PeekAndRemoveIfTag(TAG_EXPRESSION_FUNCTION_CALL) != TAG_EXPRESSION_FUNCTION_CALL)
         throw ParsingException(TokenPos(), "Menu Operand Extension must be function call");
