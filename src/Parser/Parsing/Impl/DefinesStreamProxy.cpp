@@ -327,6 +327,12 @@ bool DefinesStreamProxy::MatchUndefDirective(const ParserLine& line, const size_
     if (entry != m_defines.end())
         m_defines.erase(entry);
 
+    if (SkipWhitespace(line, currentPos) && line.m_line[currentPos] == '#')
+    {
+        const ParserLine rest(line.m_filename, line.m_line_number, line.m_line.substr(currentPos));
+        static_cast<void>(MatchDirectives(rest));
+    }
+
     return true;
 }
 
