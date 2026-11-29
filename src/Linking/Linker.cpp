@@ -408,7 +408,7 @@ namespace
                     zoneDirectory = fs::current_path();
                 auto absoluteZoneDirectory = absolute(zoneDirectory).string();
 
-                auto maybeZone = ZoneLoading::LoadZone(zonePath, std::nullopt);
+                auto maybeZone = ZoneLoading::LoadZone(zonePath, std::nullopt, m_args.m_load_game);
                 if (!maybeZone)
                 {
                     con::error("Failed to load zone \"{}\": {}", zonePath, maybeZone.error());

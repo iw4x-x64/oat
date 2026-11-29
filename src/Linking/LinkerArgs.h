@@ -1,6 +1,8 @@
 #pragma once
+#include "Game/IGame.h"
 #include "Utils/Arguments/ArgumentParser.h"
 
+#include <optional>
 #include <vector>
 
 class LinkerArgs
@@ -17,6 +19,7 @@ public:
     bool ParseArgs(int argc, const char** argv, bool& shouldContinue);
 
     std::vector<std::string> m_zones_to_load;
+    std::optional<GameId> m_load_game;
     std::vector<std::string> m_project_specifiers_to_build;
 
     std::string m_bin_folder;

@@ -103,6 +103,15 @@ const CommandLineOption* const OPTION_LOAD =
     .Reusable()
     .Build();
 
+const CommandLineOption* const OPTION_GAME =
+    CommandLineOption::Builder::Create()
+    .WithLongName("game")
+    .WithDescription("Loads the zones specified with --load as the specified game instead of detecting the game from the fastfile header. "
+                     "Required for IW4MS, whose retail Microsoft x64 fastfiles have the same header as retail IW4 x86 ones. "
+                     "Valid values: IW3, IW4, IW4MS, IW5, T4, T5, T6.")
+    .WithParameter("gameName")
+    .Build();
+
 const CommandLineOption* const OPTION_MENU_PERMISSIVE =
     CommandLineOption::Builder::Create()
     .WithLongName("menu-permissive")
@@ -131,6 +140,7 @@ const CommandLineOption* const COMMAND_LINE_OPTIONS[]{
     OPTION_ADD_SOURCE_SEARCH_PATH,
     OPTION_SOURCE_SEARCH_PATH,
     OPTION_LOAD,
+    OPTION_GAME,
     OPTION_MENU_PERMISSIVE,
     OPTION_MENU_NO_OPTIMIZATION,
 };
@@ -275,6 +285,27 @@ bool LinkerArgs::ParseArgs(const int argc, const char** argv, bool& shouldContin
     // -l; --load
     if (m_argument_parser.IsOptionSpecified(OPTION_LOAD))
         m_zones_to_load = m_argument_parser.GetParametersForOption(OPTION_LOAD);
+
+    // --game
+    if (m_argument_parser.IsOptionSpecified(OPTION_GAME))
+    {
+        const auto gameName = m_argument_parser.GetValueForOption(OPTION_GAME);
+        m_load_game = IGame::FindGameIdByName(gameName);
+
+        if (!m_load_game)
+        {
+            std::string knownGames;
+            for (const auto* knownGame : GameId_Names)
+            {
+                if (!knownGames.empty())
+                    knownGames += ", ";
+                knownGames += knownGame;
+            }
+
+            con::error("Unknown game \"{}\". Valid values are: {}", gameName, knownGames);
+            return false;
+        }
+    }
 
     // --menu-permissive
     if (m_argument_parser.IsOptionSpecified(OPTION_MENU_PERMISSIVE))
