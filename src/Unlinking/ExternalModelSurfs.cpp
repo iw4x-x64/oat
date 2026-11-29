@@ -46,6 +46,16 @@ namespace
     static_assert(sizeof(XSurfaceCollisionNode) == COLLISION_NODE_SIZE);
     static_assert(sizeof(XSurfaceCollisionLeaf) == COLLISION_LEAF_SIZE);
 
+    struct SurfaceCountOffsets
+    {
+        size_t m_vert_count;
+        size_t m_tri_count;
+        size_t m_zone_handle;
+    };
+
+    constexpr SurfaceCountOffsets SURFACE_COUNT_OFFSETS{2u, 4u, 6u};
+    constexpr SurfaceCountOffsets SURFACE_COUNT_OFFSETS_ALPHA{4u, 6u, 3u};
+
     struct CModelPointer
     {
         unsigned m_section;
@@ -144,6 +154,11 @@ namespace
             return ReadPointer(pointer.m_section, pointer.m_offset + offset);
         }
 
+        [[nodiscard]] size_t SectionSize(const unsigned section) const
+        {
+            return m_sections[section].size();
+        }
+
         [[nodiscard]] const uint8_t* Data(const CModelPointer& pointer, const size_t size) const
         {
             const auto& section = m_sections[pointer.m_section];
@@ -228,15 +243,40 @@ namespace
         return lists;
     }
 
-    void LoadSurface(const CModelFile& file, const CModelPointer& source, XSurface& surface, ZoneMemory& memory)
+    CModelPointer SurfaceAt(const CModelPointer& surfs, const unsigned index)
+    {
+        return {surfs.m_section, surfs.m_offset + index * SURFACE_SIZE};
+    }
+
+    const SurfaceCountOffsets& FindSurfaceCountOffsets(const CModelFile& file, const CModelPointer& surfs, const unsigned numsurfs)
+    {
+        for (const auto* offsets : {&SURFACE_COUNT_OFFSETS, &SURFACE_COUNT_OFFSETS_ALPHA})
+        {
+            auto vertCount = 0uz;
+            auto triCount = 0uz;
+
+            for (auto i = 0u; i < numsurfs; i++)
+            {
+                vertCount += file.Read<uint16_t>(SurfaceAt(surfs, i), offsets->m_vert_count);
+                triCount += file.Read<uint16_t>(SurfaceAt(surfs, i), offsets->m_tri_count);
+            }
+
+            if (vertCount * VERTEX_SIZE == file.SectionSize(SECTION_VERTEX) && triCount * TRIANGLE_SIZE == file.SectionSize(SECTION_INDEX))
+                return *offsets;
+        }
+
+        throw std::runtime_error("surface counts do not match the index and vertex sections");
+    }
+
+    void LoadSurface(const CModelFile& file, const CModelPointer& source, const SurfaceCountOffsets& offsets, XSurface& surface, ZoneMemory& memory)
     {
         std::memset(&surface, 0, sizeof(XSurface));
 
         surface.tileMode = file.Read<char>(source, 0u);
         surface.deformed = file.Read<uint8_t>(source, 1u) != 0u;
-        surface.vertCount = file.Read<uint16_t>(source, 2u);
-        surface.triCount = file.Read<uint16_t>(source, 4u);
-        surface.zoneHandle = file.Read<char>(source, 6u);
+        surface.vertCount = file.Read<uint16_t>(source, offsets.m_vert_count);
+        surface.triCount = file.Read<uint16_t>(source, offsets.m_tri_count);
+        surface.zoneHandle = file.Read<char>(source, offsets.m_zone_handle);
         surface.baseTriIndex = file.Read<uint16_t>(source, 8u);
         surface.baseVertIndex = file.Read<uint16_t>(source, 12u);
 
@@ -266,9 +306,15 @@ namespace
         if (numsurfs > 0u && !surfs)
             throw std::runtime_error("missing surfaces");
 
-        auto* surfaces = numsurfs > 0u ? memory.Alloc<XSurface>(numsurfs) : nullptr;
-        for (auto i = 0u; i < numsurfs; i++)
-            LoadSurface(file, {surfs->m_section, surfs->m_offset + i * SURFACE_SIZE}, surfaces[i], memory);
+        XSurface* surfaces = nullptr;
+        if (numsurfs > 0u)
+        {
+            const auto& offsets = FindSurfaceCountOffsets(file, *surfs, numsurfs);
+
+            surfaces = memory.Alloc<XSurface>(numsurfs);
+            for (auto i = 0u; i < numsurfs; i++)
+                LoadSurface(file, SurfaceAt(*surfs, i), offsets, surfaces[i], memory);
+        }
 
         modelSurfs.surfs = surfaces;
         modelSurfs.numsurfs = numsurfs;
