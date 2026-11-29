@@ -3,6 +3,7 @@
 #include "Game/IW4/AlphaWeaponIW4.h"
 #include "Game/IW4/AssetLoaderIW4.h"
 #include "Game/IW4/IW4.h"
+#include "Game/IW4/XModelSurfsIW4.h"
 #include "Game/IW4/ZoneConstantsIW4.h"
 #include "Loading/Exception/UnsupportedAssetTypeException.h"
 #include "Zone/Stream/ZoneStreamTrace.h"
@@ -69,6 +70,12 @@ void ContentLoader::LoadXAsset(const bool atStreamStart) const
         LOAD_ASSET(ASSET_TYPE_PHYSPRESET, PhysPreset, physPreset)
         LOAD_ASSET(ASSET_TYPE_PHYSCOLLMAP, PhysCollmap, physCollmap)
         LOAD_ASSET(ASSET_TYPE_XANIMPARTS, XAnimParts, parts)
+    case ASSET_TYPE_XMODEL_SURFS:
+    {
+        XModelSurfsLoader loader(m_zone, m_stream);
+        loader.Load(reinterpret_cast<XModelSurfs**>(&varXAsset->header.data));
+        break;
+    }
         LOAD_ASSET(ASSET_TYPE_XMODEL, XModel, model)
         LOAD_ASSET(ASSET_TYPE_MATERIAL, Material, material)
         LOAD_ASSET(ASSET_TYPE_PIXELSHADER, MaterialPixelShader, pixelShader)
