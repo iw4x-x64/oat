@@ -448,6 +448,9 @@ namespace
                 if (ShouldLoadObj())
                     objLoader->LoadReferencedContainersForZone(paths.GetSearchPath(), *zone);
 
+                if (!external_model_surfs::Load(*zone, paths.GetSearchPath()))
+                    return false;
+
                 if (!HandleZone(paths.GetSearchPath(), *zone))
                     return false;
 
