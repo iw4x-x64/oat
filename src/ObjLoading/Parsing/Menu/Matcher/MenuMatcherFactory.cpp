@@ -7,6 +7,18 @@
 
 using namespace menu;
 
+namespace
+{
+    SimpleParserValue NumericText(const AbstractMatcher<SimpleParserValue>::token_list_t& tokens)
+    {
+        const auto& token = tokens[0].get();
+        if (token.m_type == SimpleParserValueType::INTEGER)
+            return SimpleParserValue::String(token.GetPos(), new std::string(std::to_string(token.IntegerValue())));
+
+        return SimpleParserValue::String(token.GetPos(), new std::string(std::format("{:g}", token.FloatingPointValue())));
+    }
+} // namespace
+
 MenuMatcherFactory::MenuMatcherFactory(const IMatcherForLabelSupplier<SimpleParserValue>* labelSupplier)
     : SimpleMatcherFactory(labelSupplier)
 {
@@ -47,15 +59,7 @@ MatcherFactoryWrapper<SimpleParserValue> MenuMatcherFactory::TextOrNumeric() con
 {
     return Or({
         Text(),
-        Numeric().Transform(
-            [](const token_list_t& tokens) -> SimpleParserValue
-            {
-                const auto& token = tokens[0].get();
-                if (token.m_type == SimpleParserValueType::INTEGER)
-                    return SimpleParserValue::String(token.GetPos(), new std::string(std::to_string(token.IntegerValue())));
-
-                return SimpleParserValue::String(token.GetPos(), new std::string(std::format("{:g}", token.FloatingPointValue())));
-            }),
+        Numeric().Transform(NumericText),
     });
 }
 
@@ -71,15 +75,7 @@ MatcherFactoryWrapper<SimpleParserValue> MenuMatcherFactory::TextNoChainOrNumeri
 {
     return Or({
         TextNoChain(),
-        Numeric().Transform(
-            [](const token_list_t& tokens) -> SimpleParserValue
-            {
-                const auto& token = tokens[0].get();
-                if (token.m_type == SimpleParserValueType::INTEGER)
-                    return SimpleParserValue::String(token.GetPos(), new std::string(std::to_string(token.IntegerValue())));
-
-                return SimpleParserValue::String(token.GetPos(), new std::string(std::format("{:g}", token.FloatingPointValue())));
-            }),
+        Numeric().Transform(NumericText),
     });
 }
 
@@ -96,6 +92,7 @@ MatcherFactoryWrapper<SimpleParserValue> MenuMatcherFactory::TextExpression() co
     return MatcherFactoryWrapper(Or({
         StringChain().Tag(TAG_STRING_CHAIN).Capture(CAPTURE_STRING_CHAIN),
         Identifier().Tag(TAG_IDENTIFIER).Capture(CAPTURE_IDENTIFIER),
+        Numeric().Transform(NumericText).Tag(TAG_STRING_CHAIN).Capture(CAPTURE_STRING_CHAIN),
         And({
                 Char('(').Capture(CAPTURE_FIRST_TOKEN),
                 Label(MenuExpressionMatchers::LABEL_EXPRESSION),
