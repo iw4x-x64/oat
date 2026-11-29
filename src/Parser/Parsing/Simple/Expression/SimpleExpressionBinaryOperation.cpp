@@ -132,6 +132,14 @@ const SimpleExpressionBinaryOperationType SimpleExpressionBinaryOperationType::O
         if (operand1.m_type == SimpleExpressionValue::Type::INT && operand2.m_type == SimpleExpressionValue::Type::INT)
             return SimpleExpressionValue(operand1.m_int_value % operand2.m_int_value);
 
+        if (operand1.m_type != SimpleExpressionValue::Type::STRING && operand2.m_type != SimpleExpressionValue::Type::STRING)
+        {
+            const auto value1 = operand1.m_type == SimpleExpressionValue::Type::DOUBLE ? operand1.m_double_value : static_cast<double>(operand1.m_int_value);
+            const auto value2 = operand2.m_type == SimpleExpressionValue::Type::DOUBLE ? operand2.m_double_value : static_cast<double>(operand2.m_int_value);
+
+            return SimpleExpressionValue(value1 - std::floor(value1 / value2) * value2);
+        }
+
         return SimpleExpressionValue(0);
     });
 
