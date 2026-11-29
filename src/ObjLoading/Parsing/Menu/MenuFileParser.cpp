@@ -43,6 +43,9 @@ void MenuFileParser::CreateSequenceCollections()
     NoScopeSequences noScopeSequences(m_all_tests, m_no_scope_tests);
     noScopeSequences.AddSequences(featureLevel, permissive);
 
+    GlobalScopeSequences noScopeBlockSequences(m_all_tests, m_no_scope_tests);
+    noScopeBlockSequences.AddBlockSequences(featureLevel);
+
     GlobalScopeSequences globalScopeSequences(m_all_tests, m_global_scope_tests);
     globalScopeSequences.AddSequences(featureLevel, permissive);
 
