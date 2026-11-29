@@ -856,7 +856,10 @@ void DefinesStreamProxy::ProcessTokenPastingOperators(const ParserLine& line, co
     input = ss.str();
 }
 
-void DefinesStreamProxy::InsertMacroParameters(std::ostringstream& out, const Define* macro, const std::vector<std::string>& parameterValues)
+void DefinesStreamProxy::InsertMacroParameters(std::ostringstream& out,
+                                               const Define* macro,
+                                               const std::vector<std::string>& parameterValues,
+                                               const std::vector<std::string>& expandedParameterValues)
 {
     if (parameterValues.empty() || macro->m_parameter_positions.empty())
     {
@@ -874,7 +877,7 @@ void DefinesStreamProxy::InsertMacroParameters(std::ostringstream& out, const De
         {
             if (!parameterPosition.m_stringize)
             {
-                out << parameterValues[parameterPosition.m_parameter_index];
+                out << expandedParameterValues[parameterPosition.m_parameter_index];
             }
             else
                 out << '"' << utils::EscapeStringForQuotationMarks(parameterValues[parameterPosition.m_parameter_index]) << '"';
@@ -907,8 +910,19 @@ void DefinesStreamProxy::ExpandMacro(ParserLine& line,
         values = &pastedValues;
     }
 
+    auto expandedValues = *values;
+    if (!macro->m_contains_token_pasting_operators)
+    {
+        auto parameterCallstack = callstack;
+        if (!parameterCallstack.empty() && parameterCallstack.back() == macro)
+            parameterCallstack.pop_back();
+
+        for (auto& value : expandedValues)
+            ProcessNestedMacros(line, linePos, parameterCallstack, value);
+    }
+
     std::ostringstream rawOutput;
-    InsertMacroParameters(rawOutput, macro, *values);
+    InsertMacroParameters(rawOutput, macro, *values, expandedValues);
 
     std::string str = rawOutput.str();
     ProcessNestedMacros(line, linePos, callstack, str);
