@@ -718,7 +718,7 @@ namespace
                 if (cellCount > 0u)
                     dynamic.dynEntCellBits[i] = m_memory.Alloc<raw_uint>(dynamic.dynEntClientWordCount[i] * cellCount);
 
-                for (auto visData = 0u; visData < std::extent_v<decltype(dynamic.dynEntVisData[0])>; visData++)
+                for (auto visData = 0u; visData < std::extent_v<decltype(dynamic.dynEntVisData), 1>; visData++)
                     dynamic.dynEntVisData[i][visData] = m_memory.Alloc<raw_byte16>(32u * dynamic.dynEntClientWordCount[i]);
             }
         }
