@@ -83,6 +83,30 @@ namespace test::image
         REQUIRE(filePaths[1] == "images/testImage1.iwi");
     }
 
+    TEST_CASE("ImageIwdPostProcessor: Adds image listed in iwd that an earlier asset loads", "[image]")
+    {
+        TestContext testContext;
+        testContext.m_zone_definition.m_assets.emplace_back(ASSET_TYPE_MATERIAL, "testMaterial", false);
+        testContext.m_zone_definition.m_assets.emplace_back(ASSET_TYPE_IMAGE, "testImage1", false);
+        testContext.m_zone_definition.m_assets.emplace_back(ASSET_TYPE_IMAGE, "testImage0", false);
+        testContext.m_zone_definition.m_obj_containers.emplace_back("testIwd", ZoneDefinitionObjContainerType::IWD, 2, 3);
+
+        const auto sut = testContext.CreateSut();
+
+        XAssetInfo<GfxImage> imageAsset0(ASSET_TYPE_IMAGE, "testImage0", nullptr);
+        sut->PostProcessAsset(imageAsset0, testContext.m_context);
+
+        XAssetInfo<GfxImage> imageAsset1(ASSET_TYPE_IMAGE, "testImage1", nullptr);
+        sut->PostProcessAsset(imageAsset1, testContext.m_context);
+
+        auto result = testContext.m_iwd_creator.GetOrAddIwd("testIwd");
+        REQUIRE(result);
+
+        const auto& filePaths = result->GetFilePaths();
+        REQUIRE(filePaths.size() == 1u);
+        REQUIRE(filePaths[0] == "images/testImage0.iwi");
+    }
+
     TEST_CASE("ImageIwdPostProcessor: Respects lower obj container boundary when adding images to iwd", "[image]")
     {
         TestContext testContext;

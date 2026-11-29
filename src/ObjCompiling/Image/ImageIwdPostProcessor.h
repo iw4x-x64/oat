@@ -25,6 +25,7 @@ namespace image
 
     private:
         void FindNextObjContainer();
+        [[nodiscard]] IwdToCreate* FindIwdListingAsset(const XAssetInfoGeneric& assetInfo) const;
 
         const ZoneDefinitionContext& m_zone_definition;
         ISearchPath& m_search_path;

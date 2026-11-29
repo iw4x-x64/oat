@@ -52,6 +52,27 @@ namespace image
         m_current_iwd = nullptr;
     }
 
+    IwdToCreate* AbstractIwdPostProcessor::FindIwdListingAsset(const XAssetInfoGeneric& assetInfo) const
+    {
+        const auto& definition = m_zone_definition.m_zone_definition;
+        const auto assetCount = static_cast<unsigned>(definition.m_assets.size());
+
+        for (const auto& objContainer : definition.m_obj_containers)
+        {
+            if (objContainer.m_type != ZoneDefinitionObjContainerType::IWD)
+                continue;
+
+            for (auto i = objContainer.m_asset_start; i < objContainer.m_asset_end && i < assetCount; i++)
+            {
+                const auto& asset = definition.m_assets[i];
+                if (!asset.m_is_reference && asset.m_asset_type == assetInfo.m_type && asset.m_asset_name == assetInfo.m_name)
+                    return m_iwd_creator.GetOrAddIwd(objContainer.m_name);
+            }
+        }
+
+        return nullptr;
+    }
+
     void AbstractIwdPostProcessor::PostProcessAsset(XAssetInfoGeneric& assetInfo, AssetCreationContext& context)
     {
         if (assetInfo.m_name.empty() || assetInfo.m_name[0] == ',')
@@ -60,9 +81,10 @@ namespace image
         while (m_current_iwd && m_zone_definition.m_asset_index_in_definition >= m_current_iwd_end_index)
             FindNextObjContainer();
 
-        if (m_current_iwd && m_zone_definition.m_asset_index_in_definition >= m_current_iwd_start_index)
+        auto* iwd = m_current_iwd && m_zone_definition.m_asset_index_in_definition >= m_current_iwd_start_index ? m_current_iwd : FindIwdListingAsset(assetInfo);
+        if (iwd)
         {
-            m_current_iwd->AddFile(GetFileNameForAsset(assetInfo.m_name, ".iwi"));
+            iwd->AddFile(GetFileNameForAsset(assetInfo.m_name, ".iwi"));
             OnAssetAddedToIwd(assetInfo);
         }
     }
