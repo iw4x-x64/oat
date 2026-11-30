@@ -144,6 +144,7 @@ namespace menu
         int m_fx_decay_duration = 0;
 
         std::unique_ptr<ISimpleExpression> m_visible_expression;
+        bool m_has_visible_condition = false;
         std::unique_ptr<ISimpleExpression> m_disabled_expression;
         std::unique_ptr<ISimpleExpression> m_text_expression;
         std::unique_ptr<ISimpleExpression> m_text_align_y_expression;

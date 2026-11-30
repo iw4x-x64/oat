@@ -249,12 +249,19 @@ void MenuScopeSequences::AddSequences(const FeatureLevel featureLevel, const boo
                                                              {
                                                                  state->m_current_menu->m_style = value;
                                                              }));
-    AddSequence(GenericExpressionPropertySequence::WithKeywordAndBool(
+    AddSequence(GenericExpressionPropertySequence::WithKeywords(
+        {"visible", "when"},
+        [](const MenuFileParserState* state, const TokenPos& pos, std::unique_ptr<ISimpleExpression> value)
+        {
+            MenuFileCommonOperations::EnsureIsNumericExpression(state, pos, *value);
+            MenuFileCommonOperations::SetVisibleCondition(*state->m_current_menu, std::move(value));
+        }));
+    AddSequence(GenericExpressionPropertySequence::WithKeyword(
         "visible",
         [](const MenuFileParserState* state, const TokenPos& pos, std::unique_ptr<ISimpleExpression> value)
         {
             MenuFileCommonOperations::EnsureIsNumericExpression(state, pos, *value);
-            state->m_current_menu->m_visible_expression = std::move(value);
+            MenuFileCommonOperations::SetVisible(*state->m_current_menu, std::move(value));
         }));
     AddSequence(std::make_unique<GenericMenuEventHandlerSetPropertySequence>(
         "onOpen",

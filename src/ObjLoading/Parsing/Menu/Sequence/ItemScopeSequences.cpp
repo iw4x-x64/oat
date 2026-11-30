@@ -745,12 +745,19 @@ void ItemScopeSequences::AddSequences(const FeatureLevel featureLevel, const boo
                                                                        {
                                                                            state->m_current_item->m_border_size = value;
                                                                        }));
-    AddSequence(GenericExpressionPropertySequence::WithKeywordAndBool(
+    AddSequence(GenericExpressionPropertySequence::WithKeywords(
+        {"visible", "when"},
+        [](const MenuFileParserState* state, const TokenPos& pos, std::unique_ptr<ISimpleExpression> value)
+        {
+            MenuFileCommonOperations::EnsureIsNumericExpression(state, pos, *value);
+            MenuFileCommonOperations::SetVisibleCondition(*state->m_current_item, std::move(value));
+        }));
+    AddSequence(GenericExpressionPropertySequence::WithKeyword(
         "visible",
         [](const MenuFileParserState* state, const TokenPos& pos, std::unique_ptr<ISimpleExpression> value)
         {
             MenuFileCommonOperations::EnsureIsNumericExpression(state, pos, *value);
-            state->m_current_item->m_visible_expression = std::move(value);
+            MenuFileCommonOperations::SetVisible(*state->m_current_item, std::move(value));
         }));
     AddSequence(GenericExpressionPropertySequence::WithKeywordAndBool(
         "disabled",

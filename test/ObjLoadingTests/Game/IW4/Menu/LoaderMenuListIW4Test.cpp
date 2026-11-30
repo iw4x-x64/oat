@@ -630,4 +630,44 @@ namespace test::game::iw4::menu::parsing::it
         REQUIRE(menuList->menus[0] == helper.GetMenuAsset("killstreak"));
         REQUIRE(menuList->menus[1] == helper.GetMenuAsset("killstreak_hint"));
     }
+
+    TEST_CASE("MenuParsingIW4IT: Plain visible keeps the visible condition", "[parsing][converting][menu][it]")
+    {
+        struct TestCase
+        {
+            std::string properties;
+            bool hasExpression;
+            bool isVisible;
+        };
+
+        const auto testCase = GENERATE(TestCase{"visible when( ui_active() )", true, true},
+                                       TestCase{"visible when( ui_active() ) visible 1", true, true},
+                                       TestCase{"visible when( ui_active() ) visible 0", true, true},
+                                       TestCase{"visible 1 visible when( ui_active() )", true, true},
+                                       TestCase{"visible 0 visible when( ui_active() )", true, true},
+                                       TestCase{"visible when( 0 ) visible 1", false, false},
+                                       TestCase{"visible when( 1 ) visible 0", false, true},
+                                       TestCase{"visible when( ui_active() ) visible when( 0 )", false, false},
+                                       TestCase{"visible when( 0 ) visible when( ui_active() )", true, true},
+                                       TestCase{"visible 1", false, true},
+                                       TestCase{"visible 0", false, false},
+                                       TestCase{"visible 0 visible 1", false, true},
+                                       TestCase{"visible 1 visible 0", false, true});
+        CAPTURE(testCase.properties);
+
+        MenuParsingItHelper helper;
+        helper.AddFile("{ menuDef { name \"Bla\" " + testCase.properties + " itemDef { name \"Blub\" " + testCase.properties + " } } }");
+
+        const auto result = helper.RunIntegrationTest();
+        REQUIRE(result.HasBeenSuccessful());
+
+        const auto* menu = helper.GetMenuAsset("Bla");
+        CHECK((menu->visibleExp != nullptr) == testCase.hasExpression);
+        CHECK(((menu->window.dynamicFlags[0] & WINDOW_FLAG_VISIBLE) != 0) == testCase.isVisible);
+
+        REQUIRE(menu->itemCount == 1);
+        const auto* item = menu->items[0];
+        CHECK((item->visibleExp != nullptr) == testCase.hasExpression);
+        CHECK(((item->window.dynamicFlags[0] & WINDOW_FLAG_VISIBLE) != 0) == testCase.isVisible);
+    }
 } // namespace test::game::iw4::menu::parsing::it

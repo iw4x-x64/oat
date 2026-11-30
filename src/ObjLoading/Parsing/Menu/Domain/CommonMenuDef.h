@@ -40,6 +40,7 @@ namespace menu
         double m_blur_radius = 0;
         std::string m_allowed_binding;
         std::unique_ptr<ISimpleExpression> m_visible_expression;
+        bool m_has_visible_condition = false;
         std::unique_ptr<ISimpleExpression> m_rect_x_exp;
         std::unique_ptr<ISimpleExpression> m_rect_y_exp;
         std::unique_ptr<ISimpleExpression> m_rect_w_exp;
