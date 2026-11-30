@@ -105,7 +105,7 @@ MatcherFactoryWrapper<SimpleParserValue> MenuMatcherFactory::TextExpression() co
 MatcherFactoryWrapper<SimpleParserValue> MenuMatcherFactory::IntExpression() const
 {
     return MatcherFactoryWrapper(Or({
-        Integer().Tag(TAG_INT).Capture(CAPTURE_INT),
+        Numeric().Tag(TAG_INT).Capture(CAPTURE_INT),
         And({
                 Char('(').Capture(CAPTURE_FIRST_TOKEN),
                 Label(MenuExpressionMatchers::LABEL_EXPRESSION),
@@ -166,7 +166,7 @@ int MenuMatcherFactory::TokenIntExpressionValue(MenuFileParserState* state, Sequ
     if (nextTag == TAG_INT)
     {
         result.NextTag();
-        return result.NextCapture(CAPTURE_INT).IntegerValue();
+        return TokenNumericIntValue(result.NextCapture(CAPTURE_INT));
     }
 
     if (nextTag == TAG_EXPRESSION)

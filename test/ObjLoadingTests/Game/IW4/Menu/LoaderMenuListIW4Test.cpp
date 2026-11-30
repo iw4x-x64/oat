@@ -742,4 +742,29 @@ namespace test::game::iw4::menu::parsing::it
         CHECK(item->onKey->key == testCase.value);
         CHECK(item->onKey->next == nullptr);
     }
+
+    TEST_CASE("MenuParsingIW4IT: Truncates floating point values of int properties", "[parsing][converting][menu][it]")
+    {
+        struct TestCase
+        {
+            std::string value;
+            int expected;
+        };
+
+        const auto testCase = GENERATE(TestCase{"2", 2}, TestCase{"2.3", 2}, TestCase{"2.9", 2}, TestCase{"-2.9", -2}, TestCase{"(1 + 1)", 2});
+        CAPTURE(testCase.value);
+
+        MenuParsingItHelper helper;
+        helper.AddFile("{ menuDef { name \"Bla\" itemDef { name \"Blub\" textfont " + testCase.value + " textstyle " + testCase.value + " textscale 0.5 } } }");
+
+        const auto result = helper.RunIntegrationTest();
+        REQUIRE(result.HasBeenSuccessful());
+
+        const auto* menu = helper.GetMenuAsset("Bla");
+        REQUIRE(menu->itemCount == 1);
+        const auto* item = menu->items[0];
+        CHECK(item->fontEnum == testCase.expected);
+        CHECK(item->textStyle == testCase.expected);
+        CHECK(item->textscale == 0.5f);
+    }
 } // namespace test::game::iw4::menu::parsing::it
