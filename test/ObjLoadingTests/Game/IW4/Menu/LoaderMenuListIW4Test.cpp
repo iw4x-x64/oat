@@ -670,4 +670,45 @@ namespace test::game::iw4::menu::parsing::it
         CHECK((item->visibleExp != nullptr) == testCase.hasExpression);
         CHECK(((item->window.dynamicFlags[0] & WINDOW_FLAG_VISIBLE) != 0) == testCase.isVisible);
     }
+
+    TEST_CASE("MenuParsingIW4IT: Can use feeder on any item type", "[parsing][converting][menu][it]")
+    {
+        struct TestCase
+        {
+            std::string properties;
+            int type;
+            float special;
+        };
+
+        const auto testCase = GENERATE(TestCase{"feeder 4", ITEM_TYPE_TEXT, 4.0f},
+                                       TestCase{"type 0 feeder 0", ITEM_TYPE_TEXT, 0.0f},
+                                       TestCase{"type 1 feeder 4", ITEM_TYPE_BUTTON, 4.0f},
+                                       TestCase{"type 6 feeder 4", ITEM_TYPE_LISTBOX, 4.0f},
+                                       TestCase{"feeder 4 type 6", ITEM_TYPE_LISTBOX, 4.0f},
+                                       TestCase{"type 6", ITEM_TYPE_LISTBOX, 0.0f});
+        CAPTURE(testCase.properties);
+
+        MenuParsingItHelper helper;
+        helper.AddFile("{ menuDef { name \"Bla\" itemDef { name \"Blub\" " + testCase.properties + " } } }");
+
+        const auto result = helper.RunIntegrationTest();
+        REQUIRE(result.HasBeenSuccessful());
+
+        const auto* menu = helper.GetMenuAsset("Bla");
+        REQUIRE(menu->itemCount == 1);
+        const auto* item = menu->items[0];
+        CHECK(item->type == testCase.type);
+        CHECK(item->special == testCase.special);
+    }
+
+    TEST_CASE("MenuParsingIW4IT: Rejects list box properties on other item types", "[parsing][converting][menu][it]")
+    {
+        const auto property = GENERATE("elementheight 10", "elementwidth 10", "elementtype 1", "notselectable");
+        CAPTURE(property);
+
+        MenuParsingItHelper helper;
+        helper.AddFile("{ menuDef { name \"Bla\" itemDef { name \"Blub\" type 1 " + std::string(property) + " } } }");
+
+        REQUIRE(!helper.RunIntegrationTest().HasBeenSuccessful());
+    }
 } // namespace test::game::iw4::menu::parsing::it

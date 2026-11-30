@@ -41,7 +41,6 @@ namespace menu
         bool m_use_paging = false;
         double m_element_width = 0;
         double m_element_height = 0;
-        double m_feeder = 0;
         int m_element_style = 0;
         CommonColor m_select_border;
         CommonColor m_focus_color;
@@ -122,6 +121,7 @@ namespace menu
         double m_text_scale = 0;
         int m_text_style = 0;
         int m_text_font = 0;
+        double m_feeder = 0;
         CommonColor m_back_color;
         CommonColor m_fore_color = CommonColor(1.0, 1.0, 1.0, 1.0);
         CommonColor m_border_color;

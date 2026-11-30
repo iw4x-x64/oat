@@ -807,6 +807,11 @@ void ItemScopeSequences::AddSequences(const FeatureLevel featureLevel, const boo
                                                              {
                                                                  state->m_current_item->m_text_font = value;
                                                              }));
+    AddSequence(std::make_unique<GenericFloatingPointPropertySequence>("feeder",
+                                                                       [](const MenuFileParserState* state, const TokenPos&, const double value)
+                                                                       {
+                                                                           state->m_current_item->m_feeder = value;
+                                                                       }));
     AddSequence(std::make_unique<GenericColorPropertySequence>("backcolor",
                                                                [](const MenuFileParserState* state, const TokenPos&, const CommonColor& value)
                                                                {
@@ -1156,12 +1161,6 @@ void ItemScopeSequences::AddSequences(const FeatureLevel featureLevel, const boo
                                                                        {
                                                                            ItemScopeOperations::EnsureHasListboxFeatures(*state->m_current_item, pos);
                                                                            state->m_current_item->m_list_box_features->m_element_height = value;
-                                                                       }));
-    AddSequence(std::make_unique<GenericFloatingPointPropertySequence>("feeder",
-                                                                       [](const MenuFileParserState* state, const TokenPos& pos, const double value)
-                                                                       {
-                                                                           ItemScopeOperations::EnsureHasListboxFeatures(*state->m_current_item, pos);
-                                                                           state->m_current_item->m_list_box_features->m_feeder = value;
                                                                        }));
     AddSequence(std::make_unique<GenericIntPropertySequence>("elementtype",
                                                              [](const MenuFileParserState* state, const TokenPos& pos, const int value)

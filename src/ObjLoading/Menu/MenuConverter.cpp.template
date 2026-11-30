@@ -939,8 +939,7 @@ namespace
             return nullptr;
         }
 
-        [[nodiscard]] listBoxDef_s* ConvertListBoxFeatures(itemDef_s* item,
-                                                           const CommonItemFeaturesListBox* commonListBox,
+        [[nodiscard]] listBoxDef_s* ConvertListBoxFeatures(const CommonItemFeaturesListBox* commonListBox,
                                                            const CommonMenuDef& parentMenu,
                                                            const CommonItemDef& commonItem) const
         {
@@ -953,7 +952,6 @@ namespace
             listBox->usePaging = commonListBox->m_use_paging ? 1 : 0;
             listBox->elementWidth = static_cast<float>(commonListBox->m_element_width);
             listBox->elementHeight = static_cast<float>(commonListBox->m_element_height);
-            item->special = static_cast<float>(commonListBox->m_feeder);
             listBox->elementStyle = commonListBox->m_element_style;
             listBox->onDoubleClick = ConvertEventHandlerSet(commonListBox->m_on_double_click.get(), &parentMenu, &commonItem);
             ConvertColor(listBox->selectBorder, commonListBox->m_select_border);
@@ -1061,6 +1059,7 @@ namespace
             item->textscale = static_cast<float>(commonItem.m_text_scale);
             item->textStyle = commonItem.m_text_style;
             item->fontEnum = commonItem.m_text_font;
+            item->special = static_cast<float>(commonItem.m_feeder);
             ConvertColor(item->window.backColor, commonItem.m_back_color);
 
             ConvertColor(item->window.foreColor, commonItem.m_fore_color);
@@ -1097,7 +1096,7 @@ namespace
             switch (commonItem.m_feature_type)
             {
             case CommonItemFeatureType::LISTBOX:
-                item->typeData.listBox = ConvertListBoxFeatures(item, commonItem.m_list_box_features.get(), commonParentMenu, commonItem);
+                item->typeData.listBox = ConvertListBoxFeatures(commonItem.m_list_box_features.get(), commonParentMenu, commonItem);
                 break;
 
             case CommonItemFeatureType::EDIT_FIELD:
