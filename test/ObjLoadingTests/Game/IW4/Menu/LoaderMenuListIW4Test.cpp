@@ -711,4 +711,35 @@ namespace test::game::iw4::menu::parsing::it
 
         REQUIRE(!helper.RunIntegrationTest().HasBeenSuccessful());
     }
+
+    TEST_CASE("MenuParsingIW4IT: Uses first character of execKey", "[parsing][converting][menu][it]")
+    {
+        struct TestCase
+        {
+            std::string key;
+            int value;
+        };
+
+        const auto testCase = GENERATE(TestCase{"q", 'q'}, TestCase{"BUTTON_START", 'B'}, TestCase{"", 0});
+        CAPTURE(testCase.key);
+
+        const auto handler = "execKey \"" + testCase.key + "\" { exec \"quit\" }";
+
+        MenuParsingItHelper helper;
+        helper.AddFile("{ menuDef { name \"Bla\" " + handler + " itemDef { name \"Blub\" " + handler + " } } }");
+
+        const auto result = helper.RunIntegrationTest();
+        REQUIRE(result.HasBeenSuccessful());
+
+        const auto* menu = helper.GetMenuAsset("Bla");
+        REQUIRE(menu->onKey != nullptr);
+        CHECK(menu->onKey->key == testCase.value);
+        CHECK(menu->onKey->next == nullptr);
+
+        REQUIRE(menu->itemCount == 1);
+        const auto* item = menu->items[0];
+        REQUIRE(item->onKey != nullptr);
+        CHECK(item->onKey->key == testCase.value);
+        CHECK(item->onKey->next == nullptr);
+    }
 } // namespace test::game::iw4::menu::parsing::it

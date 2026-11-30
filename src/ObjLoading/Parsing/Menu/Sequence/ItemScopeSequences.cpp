@@ -619,12 +619,7 @@ namespace
         {
             assert(state->m_current_item);
 
-            const auto& keyToken = result.NextCapture(CAPTURE_KEY);
-            const auto& keyValue = keyToken.StringValue();
-
-            if (keyValue.empty() || keyValue.size() > 1)
-                throw ParsingException(keyToken.GetPos(), "Key handler string must have exactly one character");
-
+            const std::string& keyValue = result.NextCapture(CAPTURE_KEY).StringValue();
             const auto key = static_cast<int>(static_cast<unsigned char>(keyValue[0]));
 
             auto newEventHandlerSet = std::make_unique<CommonEventHandlerSet>();
