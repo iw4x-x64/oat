@@ -11,6 +11,7 @@
 #include <array>
 #include <format>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <unordered_set>
 #include <utility>
@@ -39,63 +40,13 @@ protected:
     {
         static_assert(ARRAY_SIZE >= 1);
 
+        std::istringstream stream(value);
         std::array<std::string, ARRAY_SIZE> currentEntry;
         auto currentEntryOffset = 0u;
 
-        for (auto ci = 0u; ci < value.size(); ci++)
+        while (stream >> currentEntry[currentEntryOffset])
         {
-            auto c = value[ci];
-
-            if (c == '\r' && ci + 1 < value.size() && value[ci + 1] == '\n')
-                c = value[++ci];
-
-            if (c == '\n' && currentEntryOffset != ARRAY_SIZE)
-            {
-                con::error("Expected value but got new line");
-                return false;
-            }
-
-            if (isspace(c))
-                continue;
-
-            int separator;
-            const auto startPos = ci;
-            while (true)
-            {
-                ci++;
-
-                // If value ends we use EOF as separator
-                if (ci >= value.size())
-                {
-                    separator = EOF;
-                    break;
-                }
-
-                c = value[ci];
-
-                // Skip \r from \r\n
-                if (c == '\r' && ci + 1 < value.size() && value[ci + 1] == '\n')
-                    c = value[++ci];
-
-                // Newline is considered space
-                if (isspace(c))
-                {
-                    separator = static_cast<int>(static_cast<unsigned char>(c));
-                    break;
-                }
-            }
-
-            const auto isNextEntrySeparator = separator == '\n' || separator == EOF;
-            const auto isLastEntry = currentEntryOffset >= (ARRAY_SIZE - 1);
-            if (isNextEntrySeparator != isLastEntry)
-            {
-                con::error("Expected {} values but got new line", ARRAY_SIZE);
-                return false;
-            }
-
-            currentEntry[currentEntryOffset++] = std::string(value, startPos, ci - startPos);
-
-            if (isLastEntry)
+            if (++currentEntryOffset == ARRAY_SIZE)
             {
                 valueArray.emplace_back(std::move(currentEntry));
                 currentEntryOffset = 0u;
@@ -103,10 +54,7 @@ protected:
         }
 
         if (currentEntryOffset > 0)
-        {
-            con::error("Expected {} values but got new line", ARRAY_SIZE);
-            return false;
-        }
+            con::warn("Ignoring incomplete entry \"{}\": Expected {} values but got {}", currentEntry[0], ARRAY_SIZE, currentEntryOffset);
 
         return true;
     }
