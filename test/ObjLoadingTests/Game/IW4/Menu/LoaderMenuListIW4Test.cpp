@@ -767,4 +767,33 @@ namespace test::game::iw4::menu::parsing::it
         CHECK(item->textStyle == testCase.expected);
         CHECK(item->textscale == 0.5f);
     }
+
+    TEST_CASE("MenuParsingIW4IT: Joins strings of scriptMenuResponse", "[parsing][converting][menu][it]")
+    {
+        struct TestCase
+        {
+            std::string script;
+            std::string expected;
+        };
+
+        const auto testCase = GENERATE(TestCase{R"(scriptMenuResponse "cast_vote:" "0";)", R"("scriptMenuResponse" "cast_vote:0" ; )"},
+                                       TestCase{R"(scriptMenuResponse "cast_vote:" "0")", R"("scriptMenuResponse" "cast_vote:0" ; )"},
+                                       TestCase{R"(scriptMenuResponse "a" "b" "c"; play "d";)", R"("scriptMenuResponse" "abc" ; "play" "d" ; )"},
+                                       TestCase{R"(scriptMenuResponse "back";)", R"("scriptMenuResponse" "back" ; )"},
+                                       TestCase{R"(scriptMenuResponse back;)", R"("scriptMenuResponse" "back" ; )"},
+                                       TestCase{R"(setDvar "a" "b";)", R"("setDvar" "a" "b" ; )"});
+        CAPTURE(testCase.script);
+
+        MenuParsingItHelper helper;
+        helper.AddFile("{ menuDef { name \"Bla\" onOpen { " + testCase.script + " } } }");
+
+        const auto result = helper.RunIntegrationTest();
+        REQUIRE(result.HasBeenSuccessful());
+
+        const auto* menu = helper.GetMenuAsset("Bla");
+        REQUIRE(menu->onOpen != nullptr);
+        REQUIRE(menu->onOpen->eventHandlerCount == 1);
+        REQUIRE(menu->onOpen->eventHandlers[0]->eventType == EventType::EVENT_UNCONDITIONAL);
+        CHECK(menu->onOpen->eventHandlers[0]->eventData.unconditionalScript == testCase.expected);
+    }
 } // namespace test::game::iw4::menu::parsing::it

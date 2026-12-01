@@ -1259,7 +1259,10 @@ void EventHandlerSetScopeSequences::AddSequences(const FeatureLevel featureLevel
             })); // setDvar <dvar name> <dvar value>
             AddSequence(SequenceGenericScriptStatement::Create({
                 create.ScriptKeyword("scriptMenuResponse"),
-                create.ScriptText(),
+                create.Or({
+                    create.StringChain(),
+                    create.ScriptText(),
+                }),
             })); // scriptMenuResponse <response value>
             AddSequence(SequenceGenericScriptStatement::Create({
                 create.ScriptKeyword("updateMail"),
