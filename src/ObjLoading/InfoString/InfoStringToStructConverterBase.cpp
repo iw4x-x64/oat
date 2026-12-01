@@ -1,6 +1,7 @@
 #include "InfoStringToStructConverterBase.h"
 
 #include "Utils/Logging/Log.h"
+#include "Utils/StringUtils.h"
 
 #include <cstring>
 #include <format>
@@ -161,7 +162,7 @@ bool InfoStringToStructConverterBase::ConvertEnumInt(
 {
     for (auto i = 0u; i < enumSize; i++)
     {
-        if (value == enumValues[i])
+        if (utils::StringEqualsIgnoreCase(value, enumValues[i]))
         {
             *reinterpret_cast<int*>(reinterpret_cast<uintptr_t>(m_structure) + offset) = static_cast<int>(i);
             return true;
