@@ -1,6 +1,7 @@
 #include "Game/IW4/Menu/LoaderMenuListIW4.h"
 
 #include "Game/IW4/GameIW4.h"
+#include "ObjLoading.h"
 #include "Parsing/Menu/MenuFileReader.h"
 #include "SearchPath/MockSearchPath.h"
 #include "Utils/MemoryManager.h"
@@ -76,6 +77,27 @@ namespace test::game::iw4::menu::parsing::it
 
             return static_cast<menuDef_t*>(addedAsset->m_ptr);
         }
+    };
+
+    class PermissiveModeScope
+    {
+    public:
+        explicit PermissiveModeScope(const bool enabled)
+            : m_previous(ObjLoading::Configuration.MenuPermissiveParsing)
+        {
+            ObjLoading::Configuration.MenuPermissiveParsing = enabled;
+        }
+
+        ~PermissiveModeScope()
+        {
+            ObjLoading::Configuration.MenuPermissiveParsing = m_previous;
+        }
+
+        PermissiveModeScope(const PermissiveModeScope& other) = delete;
+        PermissiveModeScope& operator=(const PermissiveModeScope& other) = delete;
+
+    private:
+        bool m_previous;
     };
 
     TEST_CASE("MenuParsingIW4IT: Can convert simple menu without properties", "[parsing][converting][menu][it]")
@@ -795,5 +817,44 @@ namespace test::game::iw4::menu::parsing::it
         REQUIRE(menu->onOpen->eventHandlerCount == 1);
         REQUIRE(menu->onOpen->eventHandlers[0]->eventType == EventType::EVENT_UNCONDITIONAL);
         CHECK(menu->onOpen->eventHandlers[0]->eventData.unconditionalScript == testCase.expected);
+    }
+
+    TEST_CASE("MenuParsingIW4IT: Skips unknown menu keywords in permissive mode", "[parsing][converting][menu][it]")
+    {
+        const PermissiveModeScope permissiveMode(true);
+
+        MenuParsingItHelper helper;
+        helper.AddFile("{ menuDef { name \"Bla\" LOGO_GAME itemDef { name \"Blub\" } style 1 UNKNOWN } }");
+
+        const auto result = helper.RunIntegrationTest();
+        REQUIRE(result.HasBeenSuccessful());
+
+        const auto* menu = helper.GetMenuAsset("Bla");
+        CHECK(menu->window.style == 1);
+        REQUIRE(menu->itemCount == 1);
+        CHECK(menu->items[0]->window.name == "Blub"s);
+    }
+
+    TEST_CASE("MenuParsingIW4IT: Rejects unknown menu keywords outside of permissive mode", "[parsing][converting][menu][it]")
+    {
+        const PermissiveModeScope permissiveMode(false);
+
+        MenuParsingItHelper helper;
+        helper.AddFile("{ menuDef { name \"Bla\" LOGO_GAME } }");
+
+        REQUIRE(helper.RunIntegrationTest().HasFailed());
+    }
+
+    TEST_CASE("MenuParsingIW4IT: Rejects invalid menu keyword values in permissive mode", "[parsing][converting][menu][it]")
+    {
+        const auto property = GENERATE("style abc"s, "FULLSCREEN abc"s, "rect abc"s, "rect480 abc"s);
+        CAPTURE(property);
+
+        const PermissiveModeScope permissiveMode(true);
+
+        MenuParsingItHelper helper;
+        helper.AddFile("{ menuDef { name \"Bla\" " + property + " } }");
+
+        REQUIRE(helper.RunIntegrationTest().HasFailed());
     }
 } // namespace test::game::iw4::menu::parsing::it

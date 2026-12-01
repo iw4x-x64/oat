@@ -13,13 +13,64 @@
 #include "Parsing/Menu/Matcher/MenuExpressionMatchers.h"
 #include "Parsing/Menu/Matcher/MenuMatcherFactory.h"
 #include "Parsing/Menu/MenuFileCommonOperations.h"
+#include "Utils/Logging/Log.h"
+#include "Utils/StringUtils.h"
 
+#include <format>
 #include <sstream>
+#include <string>
+#include <unordered_set>
 
 using namespace menu;
 
 namespace
 {
+    const std::unordered_set<std::string> IW4_MENU_KEYWORDS{
+        "name",
+        "fullscreen",
+        "screenspace",
+        "decoration",
+        "rect",
+        "rect480",
+        "rect720",
+        "pos480",
+        "pos720",
+        "style",
+        "visible",
+        "onopen",
+        "onclose",
+        "onrequestclose",
+        "onesc",
+        "border",
+        "bordersize",
+        "backcolor",
+        "forecolor",
+        "bordercolor",
+        "focuscolor",
+        "outlinecolor",
+        "background",
+        "ownerdraw",
+        "ownerdrawflag",
+        "outofboundsclick",
+        "soundloop",
+        "itemdef",
+        "exp",
+        "popup",
+        "fadeclamp",
+        "fadecycle",
+        "fadeamount",
+        "fadeinamount",
+        "execkey",
+        "execkeyint",
+        "blurworld",
+        "legacysplitscreenscale",
+        "hiddenduringscope",
+        "hiddenduringflashbang",
+        "hiddenduringui",
+        "allowedbinding",
+        "textonlyfocus",
+    };
+
     class SequenceCloseBlock final : public MenuFileParser::sequence_t
     {
         static constexpr auto CAPTURE_TOKEN = 1;
@@ -69,6 +120,37 @@ namespace
 
     protected:
         void ProcessMatch(MenuFileParserState* state, SequenceResult<SimpleParserValue>& result) const override {}
+    };
+
+    class SequenceUnknownKeyword final : public MenuFileParser::sequence_t
+    {
+        static constexpr auto CAPTURE_KEYWORD = 1;
+
+    public:
+        SequenceUnknownKeyword()
+        {
+            const MenuMatcherFactory create(this);
+
+            AddMatchers({
+                create.Identifier().Capture(CAPTURE_KEYWORD),
+            });
+        }
+
+    protected:
+        void ProcessMatch(MenuFileParserState* state, SequenceResult<SimpleParserValue>& result) const override
+        {
+            const auto& keywordToken = result.NextCapture(CAPTURE_KEYWORD);
+            const auto& keyword = keywordToken.IdentifierValue();
+            const auto& pos = keywordToken.GetPos();
+
+            auto lowerCaseKeyword = keyword;
+            utils::MakeStringLowerCase(lowerCaseKeyword);
+
+            if (IW4_MENU_KEYWORDS.contains(lowerCaseKeyword))
+                throw ParsingException(pos, std::format("Could not parse menu keyword \"{}\"", keyword));
+
+            con::warn("{} L{}:{} Skipping unknown menu keyword \"{}\"", pos.m_filename.get(), pos.m_line, pos.m_column, keyword);
+        }
     };
 
     class SequenceItemDef final : public MenuFileParser::sequence_t
@@ -485,4 +567,7 @@ void MenuScopeSequences::AddSequences(const FeatureLevel featureLevel, const boo
     }
 
     AddSequence(std::make_unique<SequenceConsumeSemicolons>());
+
+    if (featureLevel == FeatureLevel::IW4 && permissive)
+        AddSequence(std::make_unique<SequenceUnknownKeyword>());
 }
