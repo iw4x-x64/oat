@@ -819,6 +819,17 @@ namespace test::game::iw4::menu::parsing::it
         CHECK(menu->onOpen->eventHandlers[0]->eventData.unconditionalScript == testCase.expected);
     }
 
+    TEST_CASE("MenuParsingIW4IT: Can include empty file", "[parsing][converting][menu][it]")
+    {
+        MenuParsingItHelper helper;
+        helper.AddFile("empty.inc", "");
+        helper.AddFile("#include \"empty.inc\"\n{ menuDef { name \"Bla\" style 1 } }");
+
+        const auto result = helper.RunIntegrationTest();
+        REQUIRE(result.HasBeenSuccessful());
+        CHECK(helper.GetMenuAsset("Bla")->window.style == 1);
+    }
+
     TEST_CASE("MenuParsingIW4IT: Skips unknown menu keywords in permissive mode", "[parsing][converting][menu][it]")
     {
         const PermissiveModeScope permissiveMode(true);
