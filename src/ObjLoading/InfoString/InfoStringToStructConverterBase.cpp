@@ -160,6 +160,9 @@ bool InfoStringToStructConverterBase::ConvertScriptString(const std::string& val
 bool InfoStringToStructConverterBase::ConvertEnumInt(
     const std::string& fieldName, const std::string& value, const size_t offset, const char** enumValues, const size_t enumSize)
 {
+    if (value.empty())
+        return true;
+
     for (auto i = 0u; i < enumSize; i++)
     {
         if (utils::StringEqualsIgnoreCase(value, enumValues[i]))

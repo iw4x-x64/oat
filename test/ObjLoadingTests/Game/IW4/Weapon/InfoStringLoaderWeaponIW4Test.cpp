@@ -63,4 +63,13 @@ namespace
         WeaponLoaderHelper helper;
         REQUIRE(helper.Load("adsOverlayReticle", "crosshairs").HasFailed());
     }
+
+    TEST_CASE("InfoStringLoaderWeaponIW4: Keeps default for empty enum values", "[iw4][weapon][assetloader]")
+    {
+        WeaponLoaderHelper helper;
+        const auto result = helper.Load("weaponClass", "");
+
+        REQUIRE(result.HasBeenSuccessful());
+        CHECK(static_cast<int>(helper.GetWeapon(result).weapDef.weapClass) == 0);
+    }
 } // namespace
