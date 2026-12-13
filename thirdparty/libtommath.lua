@@ -35,6 +35,14 @@ function libtommath:project()
 			optimize "On"
 		filter {}
 		
+		filter "system:windows"
+			-- Get random numbers from BCryptGenRandom like libtommath's own CMake build does with MSVC.
+			-- The fallback CryptoAPI source needs the legacy "Microsoft Base Cryptographic Provider",
+			-- which some Wine prefixes cannot load. Without random numbers, the RSA blinding of
+			-- libtomcrypt fails and pre-release IW4 zone keys cannot be decrypted.
+			defines "LTM_WIN32_BCRYPT"
+		filter {}
+
 		files { 
 			path.join(folder, "libtommath/*.h"), 
 			path.join(folder, "libtommath/*.c") 
