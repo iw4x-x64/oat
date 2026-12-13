@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <exception>
 #include <format>
 #include <iostream>
 
@@ -89,6 +90,14 @@ std::unique_ptr<Zone> ZoneLoader::LoadZone(std::istream& stream)
     catch (LoadingException& e)
     {
         con::error("Loading fastfile failed: {}", e.DetailedMessage());
+
+        return nullptr;
+    }
+    catch (const std::exception& e)
+    {
+        // Some loading code throws standard exceptions instead of LoadingException.
+        // Report them like any other loading error instead of letting them terminate the process.
+        con::error("Loading fastfile \"{}\" failed: {}", m_zone->m_name, e.what());
 
         return nullptr;
     }

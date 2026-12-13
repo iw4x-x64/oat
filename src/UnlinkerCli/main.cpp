@@ -1,6 +1,8 @@
 #include "Unlinker.h"
 #include "Utils/Logging/Log.h"
 
+#include <exception>
+
 int main(const int argc, const char** argv)
 {
     con::init();
@@ -13,7 +15,16 @@ int main(const int argc, const char** argv)
     if (!shouldContinue)
         return 0;
 
-    const auto unlinker = Unlinker::Create(std::move(args));
+    // Catching here unwinds the stack, so open files such as the stream trace are flushed and closed.
+    try
+    {
+        const auto unlinker = Unlinker::Create(std::move(args));
 
-    return unlinker->Start() ? 0 : 1;
+        return unlinker->Start() ? 0 : 1;
+    }
+    catch (const std::exception& e)
+    {
+        con::error("Unlinker failed: {}", e.what());
+        return 1;
+    }
 }
